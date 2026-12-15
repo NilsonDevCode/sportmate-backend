@@ -1,6 +1,7 @@
 package com.sportmate.backend.geography.application.mapper;
 
 import com.sportmate.backend.geography.application.dto.GeographySearchResultDto;
+import com.sportmate.backend.geography.constant.GeographySearchConstant;
 import com.sportmate.backend.geography.infrastructure.persistence.projection.GeographySearchProjection;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -13,7 +14,6 @@ public class GeographyMapper {
 
     private static final String MUNICIPALITY_TYPE = "MUNICIPALITY";
     private static final String LOCALITY_TYPE = "LOCALITY";
-    private static final String POSTAL_CODE_SEPARATOR = ",";
 
     public GeographySearchResultDto toDto(
             GeographySearchProjection projection
@@ -49,6 +49,6 @@ public class GeographyMapper {
             return List.of();
         }
 
-        return List.of(postalCodes.split(POSTAL_CODE_SEPARATOR));
+        return List.of(postalCodes.split(GeographySearchConstant.POSTAL_CODE_SEPARATOR));
     }
 }

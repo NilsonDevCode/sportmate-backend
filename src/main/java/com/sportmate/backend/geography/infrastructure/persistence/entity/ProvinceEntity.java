@@ -1,5 +1,6 @@
 package com.sportmate.backend.geography.infrastructure.persistence.entity;
 
+import com.sportmate.backend.geography.infrastructure.persistence.constant.GeographySchemaConstant;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -11,22 +12,35 @@ import org.hibernate.annotations.Immutable;
  */
 @Entity
 @Immutable
-@Table(name = "provinces")
+@Table(name = GeographySchemaConstant.PROVINCES_TABLE)
 public class ProvinceEntity {
 
     @Id
+    @Column(name = GeographySchemaConstant.ID_COLUMN)
     private Long id;
 
-    @Column(name = "autonomous_community_id", nullable = false)
+    @Column(
+            name = GeographySchemaConstant.AUTONOMOUS_COMMUNITY_ID_COLUMN,
+            nullable = GeographySchemaConstant.NOT_NULLABLE
+    )
     private Long autonomousCommunityId;
 
-    @Column(name = "ine_code", nullable = false, unique = true, length = 2)
+    @Column(
+            name = GeographySchemaConstant.INE_CODE_COLUMN,
+            nullable = GeographySchemaConstant.NOT_NULLABLE,
+            unique = GeographySchemaConstant.UNIQUE,
+            length = GeographySchemaConstant.PROVINCE_CODE_LENGTH
+    )
     private String ineCode;
 
-    @Column(nullable = false, length = 120)
+    @Column(
+            name = GeographySchemaConstant.NAME_COLUMN,
+            nullable = GeographySchemaConstant.NOT_NULLABLE,
+            length = GeographySchemaConstant.ADMINISTRATIVE_NAME_LENGTH
+    )
     private String name;
 
     protected ProvinceEntity() {
-        // Required by JPA.
+        // no-op
     }
 }

@@ -1,6 +1,7 @@
 package com.sportmate.backend.geography.integration;
 
 import com.sportmate.backend.configuration.TestcontainersConfiguration;
+import com.sportmate.backend.geography.constant.GeographyFixtureConstant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -18,22 +19,57 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @Import(TestcontainersConfiguration.class)
 class GeographyCatalogueIntegrationTest {
 
-    private static final long EXPECTED_COUNTRIES = 1L;
-    private static final long EXPECTED_COMMUNITIES = 19L;
     private static final long EXPECTED_PROVINCES = 52L;
     private static final long EXPECTED_MUNICIPALITIES = 8_132L;
     private static final long EXPECTED_LOCALITIES = 72_126L;
     private static final long EXPECTED_POSTAL_ASSOCIATIONS = 19_967L;
     private static final long EXPECTED_DISTINCT_POSTAL_CODES = 10_412L;
     private static final long EXPECTED_INVALID_RECORDS = 0L;
-    private static final long EXPECTED_SHARED_POSTAL_LOCALITIES = 3L;
 
-    private static final long ELCHE_ID = 3_065L;
-    private static final long EL_ALTET_ID = 3_065_000_400L;
-    private static final long ALICANTE_ID = 3_014L;
-
-    private static final String EL_ALTET_POSTAL_CODE = "03195";
     private static final String INVALID_POSTAL_CODE = "3195";
+
+    private static final String COUNT_COUNTRIES_QUERY = "SELECT COUNT(*) FROM countries";
+    private static final String COUNT_COMMUNITIES_QUERY = "SELECT COUNT(*) FROM autonomous_communities";
+    private static final String COUNT_PROVINCES_QUERY = "SELECT COUNT(*) FROM provinces";
+    private static final String COUNT_MUNICIPALITIES_QUERY = "SELECT COUNT(*) FROM municipalities";
+    private static final String COUNT_LOCALITIES_QUERY = "SELECT COUNT(*) FROM localities";
+    private static final String COUNT_POSTAL_ASSOCIATIONS_QUERY =
+            "SELECT COUNT(*) FROM locality_postal_codes";
+    private static final String COUNT_DISTINCT_POSTAL_CODES_QUERY = """
+            SELECT COUNT(DISTINCT postal_code)
+            FROM locality_postal_codes
+            """;
+    private static final String COUNT_INVALID_MUNICIPALITY_RELATIONSHIPS_QUERY = """
+            SELECT COUNT(*)
+            FROM localities l
+            LEFT JOIN municipalities m
+                ON m.id = l.municipality_id
+            WHERE m.id IS NULL
+            """;
+    private static final String COUNT_INVALID_POSTAL_RELATIONSHIPS_QUERY = """
+            SELECT COUNT(*)
+            FROM locality_postal_codes pc
+            LEFT JOIN localities l
+                ON l.id = pc.locality_id
+                AND l.municipality_id = pc.municipality_id
+            WHERE pc.locality_id IS NOT NULL
+                AND l.id IS NULL
+            """;
+    private static final String COUNT_SHARED_POSTAL_CODES_QUERY = """
+            SELECT COUNT(*)
+            FROM locality_postal_codes
+            WHERE municipality_id = ?
+                AND postal_code = ?
+                AND locality_id IS NOT NULL
+            """;
+    private static final String INSERT_POSTAL_ASSOCIATION_QUERY = """
+            INSERT INTO locality_postal_codes (
+                municipality_id,
+                locality_id,
+                postal_code
+            )
+            VALUES (?, ?, ?)
+            """;
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -45,16 +81,16 @@ class GeographyCatalogueIntegrationTest {
     @Test
     void importsCountries() {
         assertEquals(
-                EXPECTED_COUNTRIES,
-                countRows("SELECT COUNT(*) FROM countries")
+                (long) GeographyFixtureConstant.EXPECTED_COUNTRIES,
+                countRows(COUNT_COUNTRIES_QUERY)
         );
     }
 
     @Test
     void importsAutonomousCommunities() {
         assertEquals(
-                EXPECTED_COMMUNITIES,
-                countRows("SELECT COUNT(*) FROM autonomous_communities")
+                (long) GeographyFixtureConstant.EXPECTED_COMMUNITIES,
+                countRows(COUNT_COMMUNITIES_QUERY)
         );
     }
 
@@ -62,7 +98,7 @@ class GeographyCatalogueIntegrationTest {
     void importsProvinces() {
         assertEquals(
                 EXPECTED_PROVINCES,
-                countRows("SELECT COUNT(*) FROM provinces")
+                countRows(COUNT_PROVINCES_QUERY)
         );
     }
 
@@ -70,7 +106,7 @@ class GeographyCatalogueIntegrationTest {
     void importsMunicipalities() {
         assertEquals(
                 EXPECTED_MUNICIPALITIES,
-                countRows("SELECT COUNT(*) FROM municipalities")
+                countRows(COUNT_MUNICIPALITIES_QUERY)
         );
     }
 
@@ -78,7 +114,7 @@ class GeographyCatalogueIntegrationTest {
     void importsLocalities() {
         assertEquals(
                 EXPECTED_LOCALITIES,
-                countRows("SELECT COUNT(*) FROM localities")
+                countRows(COUNT_LOCALITIES_QUERY)
         );
     }
 
@@ -86,7 +122,7 @@ class GeographyCatalogueIntegrationTest {
     void importsPostalAssociations() {
         assertEquals(
                 EXPECTED_POSTAL_ASSOCIATIONS,
-                countRows("SELECT COUNT(*) FROM locality_postal_codes")
+                countRows(COUNT_POSTAL_ASSOCIATIONS_QUERY)
         );
     }
 
@@ -94,10 +130,7 @@ class GeographyCatalogueIntegrationTest {
     void importsDistinctPostalCodes() {
         assertEquals(
                 EXPECTED_DISTINCT_POSTAL_CODES,
-                countRows("""
-                        SELECT COUNT(DISTINCT postal_code)
-                        FROM locality_postal_codes
-                        """)
+                countRows(COUNT_DISTINCT_POSTAL_CODES_QUERY)
         );
     }
 
@@ -105,13 +138,7 @@ class GeographyCatalogueIntegrationTest {
     void preservesValidMunicipalityRelationships() {
         assertEquals(
                 EXPECTED_INVALID_RECORDS,
-                countRows("""
-                        SELECT COUNT(*)
-                        FROM localities l
-                        LEFT JOIN municipalities m
-                            ON m.id = l.municipality_id
-                        WHERE m.id IS NULL
-                        """)
+                countRows(COUNT_INVALID_MUNICIPALITY_RELATIONSHIPS_QUERY)
         );
     }
 
@@ -119,33 +146,19 @@ class GeographyCatalogueIntegrationTest {
     void preservesValidPostalRelationships() {
         assertEquals(
                 EXPECTED_INVALID_RECORDS,
-                countRows("""
-                        SELECT COUNT(*)
-                        FROM locality_postal_codes pc
-                        LEFT JOIN localities l
-                            ON l.id = pc.locality_id
-                            AND l.municipality_id = pc.municipality_id
-                        WHERE pc.locality_id IS NOT NULL
-                            AND l.id IS NULL
-                        """)
+                countRows(COUNT_INVALID_POSTAL_RELATIONSHIPS_QUERY)
         );
     }
 
     @Test
     void preservesSharedPostalCodes() {
-        Long count = jdbcTemplate.queryForObject("""
-                SELECT COUNT(*)
-                FROM locality_postal_codes
-                WHERE municipality_id = ?
-                    AND postal_code = ?
-                    AND locality_id IS NOT NULL
-                """,
+        Long count = jdbcTemplate.queryForObject(COUNT_SHARED_POSTAL_CODES_QUERY,
                 Long.class,
-                ELCHE_ID,
-                EL_ALTET_POSTAL_CODE
+                GeographyFixtureConstant.ELCHE_ID,
+                GeographyFixtureConstant.EL_ALTET_POSTAL_CODE
         );
 
-        assertEquals(EXPECTED_SHARED_POSTAL_LOCALITIES, count);
+        assertEquals((long) GeographyFixtureConstant.EXPECTED_SHARED_POSTAL_LOCALITIES, count);
     }
 
     @Test
@@ -153,8 +166,8 @@ class GeographyCatalogueIntegrationTest {
         assertThrows(
                 DataIntegrityViolationException.class,
                 () -> insertPostalAssociation(
-                        ELCHE_ID,
-                        EL_ALTET_ID,
+                        GeographyFixtureConstant.ELCHE_ID,
+                        GeographyFixtureConstant.EL_ALTET_ID,
                         INVALID_POSTAL_CODE
                 )
         );
@@ -165,9 +178,9 @@ class GeographyCatalogueIntegrationTest {
         assertThrows(
                 DataIntegrityViolationException.class,
                 () -> insertPostalAssociation(
-                        ALICANTE_ID,
-                        EL_ALTET_ID,
-                        EL_ALTET_POSTAL_CODE
+                        GeographyFixtureConstant.ALICANTE_ID,
+                        GeographyFixtureConstant.EL_ALTET_ID,
+                        GeographyFixtureConstant.EL_ALTET_POSTAL_CODE
                 )
         );
     }
@@ -177,9 +190,9 @@ class GeographyCatalogueIntegrationTest {
         assertThrows(
                 DataIntegrityViolationException.class,
                 () -> insertPostalAssociation(
-                        ELCHE_ID,
-                        EL_ALTET_ID,
-                        EL_ALTET_POSTAL_CODE
+                        GeographyFixtureConstant.ELCHE_ID,
+                        GeographyFixtureConstant.EL_ALTET_ID,
+                        GeographyFixtureConstant.EL_ALTET_POSTAL_CODE
                 )
         );
     }
@@ -193,14 +206,7 @@ class GeographyCatalogueIntegrationTest {
             Long localityId,
             String postalCode
     ) {
-        jdbcTemplate.update("""
-                INSERT INTO locality_postal_codes (
-                    municipality_id,
-                    locality_id,
-                    postal_code
-                )
-                VALUES (?, ?, ?)
-                """,
+        jdbcTemplate.update(INSERT_POSTAL_ASSOCIATION_QUERY,
                 municipalityId,
                 localityId,
                 postalCode

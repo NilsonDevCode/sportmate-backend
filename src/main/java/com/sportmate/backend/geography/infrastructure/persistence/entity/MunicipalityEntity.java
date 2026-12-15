@@ -1,5 +1,6 @@
 package com.sportmate.backend.geography.infrastructure.persistence.entity;
 
+import com.sportmate.backend.geography.infrastructure.persistence.constant.GeographySchemaConstant;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -11,31 +12,56 @@ import org.hibernate.annotations.Immutable;
  */
 @Entity
 @Immutable
-@Table(name = "municipalities")
+@Table(name = GeographySchemaConstant.MUNICIPALITIES_TABLE)
 public class MunicipalityEntity {
 
     @Id
+    @Column(name = GeographySchemaConstant.ID_COLUMN)
     private Long id;
 
-    @Column(name = "province_id", nullable = false)
+    @Column(
+            name = GeographySchemaConstant.PROVINCE_ID_COLUMN,
+            nullable = GeographySchemaConstant.NOT_NULLABLE
+    )
     private Long provinceId;
 
-    @Column(name = "ine_code", nullable = false, unique = true, length = 5)
+    @Column(
+            name = GeographySchemaConstant.INE_CODE_COLUMN,
+            nullable = GeographySchemaConstant.NOT_NULLABLE,
+            unique = GeographySchemaConstant.UNIQUE,
+            length = GeographySchemaConstant.MUNICIPALITY_CODE_LENGTH
+    )
     private String ineCode;
 
-    @Column(name = "control_digit", nullable = false, length = 1)
+    @Column(
+            name = GeographySchemaConstant.CONTROL_DIGIT_COLUMN,
+            nullable = GeographySchemaConstant.NOT_NULLABLE,
+            length = GeographySchemaConstant.CONTROL_DIGIT_LENGTH
+    )
     private String controlDigit;
 
-    @Column(name = "official_name", nullable = false, length = 180)
+    @Column(
+            name = GeographySchemaConstant.OFFICIAL_NAME_COLUMN,
+            nullable = GeographySchemaConstant.NOT_NULLABLE,
+            length = GeographySchemaConstant.POPULATION_NAME_LENGTH
+    )
     private String officialName;
 
-    @Column(nullable = false, length = 180)
+    @Column(
+            name = GeographySchemaConstant.NAME_COLUMN,
+            nullable = GeographySchemaConstant.NOT_NULLABLE,
+            length = GeographySchemaConstant.POPULATION_NAME_LENGTH
+    )
     private String name;
 
-    @Column(name = "search_name", nullable = false, columnDefinition = "TEXT")
+    @Column(
+            name = GeographySchemaConstant.SEARCH_NAME_COLUMN,
+            nullable = GeographySchemaConstant.NOT_NULLABLE,
+            columnDefinition = GeographySchemaConstant.TEXT_COLUMN_DEFINITION
+    )
     private String searchName;
 
     protected MunicipalityEntity() {
-        // Required by JPA.
+        // no-op
     }
 }

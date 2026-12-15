@@ -1,5 +1,7 @@
 package com.sportmate.backend.geography.infrastructure.persistence.entity;
 
+import com.sportmate.backend.geography.constant.GeographySearchConstant;
+import com.sportmate.backend.geography.infrastructure.persistence.constant.GeographySchemaConstant;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -14,23 +16,31 @@ import org.hibernate.annotations.Immutable;
  */
 @Entity
 @Immutable
-@Table(name = "locality_postal_codes")
+@Table(name = GeographySchemaConstant.LOCALITY_POSTAL_CODES_TABLE)
 public class LocalityPostalCodeEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = GeographySchemaConstant.ID_COLUMN)
     private Long id;
 
-    @Column(name = "municipality_id", nullable = false)
+    @Column(
+            name = GeographySchemaConstant.MUNICIPALITY_ID_COLUMN,
+            nullable = GeographySchemaConstant.NOT_NULLABLE
+    )
     private Long municipalityId;
 
-    @Column(name = "locality_id")
+    @Column(name = GeographySchemaConstant.LOCALITY_ID_COLUMN)
     private Long localityId;
 
-    @Column(name = "postal_code", nullable = false, length = 5)
+    @Column(
+            name = GeographySchemaConstant.POSTAL_CODE_COLUMN,
+            nullable = GeographySchemaConstant.NOT_NULLABLE,
+            length = GeographySearchConstant.POSTAL_CODE_LENGTH
+    )
     private String postalCode;
 
     protected LocalityPostalCodeEntity() {
-        // Required by JPA.
+        // no-op
     }
 }

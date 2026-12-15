@@ -4,6 +4,7 @@ import com.sportmate.backend.geography.application.dto.GeographyOptionDto;
 import com.sportmate.backend.geography.application.dto.GeographySearchResponseDto;
 import com.sportmate.backend.geography.application.dto.LocalityOptionDto;
 import com.sportmate.backend.geography.application.service.GeographyService;
+import com.sportmate.backend.geography.presentation.constant.GeographyApiConstant;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,11 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
  * Exposes geographical catalogue and search endpoints.
  */
 @RestController
-@RequestMapping("/api/v1/geography")
+@RequestMapping(GeographyApiConstant.BASE_PATH)
 public class GeographyController {
 
-    private static final String DEFAULT_PAGE = "0";
-    private static final String DEFAULT_PAGE_SIZE = "20";
+    private static final boolean MUNICIPALITY_PARAMETER_REQUIRED = false;
 
     private final GeographyService service;
 
@@ -27,65 +27,65 @@ public class GeographyController {
         this.service = service;
     }
 
-    @GetMapping("/countries")
+    @GetMapping(GeographyApiConstant.COUNTRIES_PATH)
     public List<GeographyOptionDto> getCountries() {
         return service.getCountries();
     }
 
-    @GetMapping("/communities")
+    @GetMapping(GeographyApiConstant.COMMUNITIES_PATH)
     public List<GeographyOptionDto> getCommunities() {
         return service.getCommunities();
     }
 
-    @GetMapping("/communities/{communityId}/provinces")
+    @GetMapping(GeographyApiConstant.COMMUNITY_PROVINCES_PATH)
     public List<GeographyOptionDto> getProvinces(
-            @PathVariable("communityId") Long communityId
+            @PathVariable(GeographyApiConstant.COMMUNITY_ID_PARAMETER) Long communityId
     ) {
         return service.getProvinces(communityId);
     }
 
-    @GetMapping("/provinces/{provinceId}/municipalities")
+    @GetMapping(GeographyApiConstant.PROVINCE_MUNICIPALITIES_PATH)
     public List<GeographyOptionDto> getMunicipalities(
-            @PathVariable("provinceId") Long provinceId
+            @PathVariable(GeographyApiConstant.PROVINCE_ID_PARAMETER) Long provinceId
     ) {
         return service.getMunicipalities(provinceId);
     }
 
-    @GetMapping("/municipalities/{municipalityId}/localities")
+    @GetMapping(GeographyApiConstant.MUNICIPALITY_LOCALITIES_PATH)
     public List<LocalityOptionDto> getLocalities(
-            @PathVariable("municipalityId") Long municipalityId
+            @PathVariable(GeographyApiConstant.MUNICIPALITY_ID_PARAMETER) Long municipalityId
     ) {
         return service.getLocalities(municipalityId);
     }
 
-    @GetMapping("/municipalities/{municipalityId}/postal-codes")
+    @GetMapping(GeographyApiConstant.MUNICIPALITY_POSTAL_CODES_PATH)
     public List<String> getMunicipalityPostalCodes(
-            @PathVariable("municipalityId") Long municipalityId
+            @PathVariable(GeographyApiConstant.MUNICIPALITY_ID_PARAMETER) Long municipalityId
     ) {
         return service.getMunicipalityPostalCodes(municipalityId);
     }
 
-    @GetMapping("/localities/{localityId}/postal-codes")
+    @GetMapping(GeographyApiConstant.LOCALITY_POSTAL_CODES_PATH)
     public List<String> getLocalityPostalCodes(
-            @PathVariable("localityId") Long localityId
+            @PathVariable(GeographyApiConstant.LOCALITY_ID_PARAMETER) Long localityId
     ) {
         return service.getLocalityPostalCodes(localityId);
     }
 
-    @GetMapping("/search")
+    @GetMapping(GeographyApiConstant.SEARCH_PATH)
     public GeographySearchResponseDto search(
-            @RequestParam("query") String query,
+            @RequestParam(GeographyApiConstant.QUERY_PARAMETER) String query,
             @RequestParam(
-                    name = "municipalityId",
-                    required = false
+                    name = GeographyApiConstant.MUNICIPALITY_ID_PARAMETER,
+                    required = MUNICIPALITY_PARAMETER_REQUIRED
             ) Long municipalityId,
             @RequestParam(
-                    name = "page",
-                    defaultValue = DEFAULT_PAGE
+                    name = GeographyApiConstant.PAGE_PARAMETER,
+                    defaultValue = GeographyApiConstant.DEFAULT_PAGE
             ) int page,
             @RequestParam(
-                    name = "size",
-                    defaultValue = DEFAULT_PAGE_SIZE
+                    name = GeographyApiConstant.SIZE_PARAMETER,
+                    defaultValue = GeographyApiConstant.DEFAULT_PAGE_SIZE
             ) int size
     ) {
         return service.search(query, municipalityId, page, size);

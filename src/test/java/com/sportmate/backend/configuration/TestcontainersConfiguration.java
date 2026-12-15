@@ -5,8 +5,10 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.context.annotation.Bean;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-@TestConfiguration(proxyBeanMethods = false)
+@TestConfiguration(proxyBeanMethods = TestcontainersConfiguration.PROXY_BEAN_METHODS)
 public class TestcontainersConfiguration {
+
+    static final boolean PROXY_BEAN_METHODS = false;
 
     private static final String POSTGRES_IMAGE = "postgres:17";
     private static final String TEST_DATABASE_NAME = "sportmate_test";

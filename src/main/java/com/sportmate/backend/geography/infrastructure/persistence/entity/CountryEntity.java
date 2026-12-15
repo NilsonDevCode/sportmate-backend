@@ -1,5 +1,6 @@
 package com.sportmate.backend.geography.infrastructure.persistence.entity;
 
+import com.sportmate.backend.geography.infrastructure.persistence.constant.GeographySchemaConstant;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -11,19 +12,29 @@ import org.hibernate.annotations.Immutable;
  */
 @Entity
 @Immutable
-@Table(name = "countries")
+@Table(name = GeographySchemaConstant.COUNTRIES_TABLE)
 public class CountryEntity {
 
     @Id
+    @Column(name = GeographySchemaConstant.ID_COLUMN)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 2)
+    @Column(
+            name = GeographySchemaConstant.CODE_COLUMN,
+            nullable = GeographySchemaConstant.NOT_NULLABLE,
+            unique = GeographySchemaConstant.UNIQUE,
+            length = GeographySchemaConstant.COUNTRY_CODE_LENGTH
+    )
     private String code;
 
-    @Column(nullable = false, length = 120)
+    @Column(
+            name = GeographySchemaConstant.NAME_COLUMN,
+            nullable = GeographySchemaConstant.NOT_NULLABLE,
+            length = GeographySchemaConstant.ADMINISTRATIVE_NAME_LENGTH
+    )
     private String name;
 
     protected CountryEntity() {
-        // Required by JPA.
+        // no-op
     }
 }

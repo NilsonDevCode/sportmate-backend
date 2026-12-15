@@ -5,6 +5,7 @@ import com.sportmate.backend.geography.application.dto.GeographySearchResponseDt
 import com.sportmate.backend.geography.application.dto.GeographySearchResultDto;
 import com.sportmate.backend.geography.application.dto.LocalityOptionDto;
 import com.sportmate.backend.geography.application.mapper.GeographyMapper;
+import com.sportmate.backend.geography.constant.GeographySearchConstant;
 import com.sportmate.backend.geography.infrastructure.persistence.projection.GeographySearchProjection;
 import com.sportmate.backend.geography.infrastructure.persistence.repository.GeographyRepository;
 import java.util.List;
@@ -18,7 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
  * Provides geographical catalogue and search operations.
  */
 @Service
-@Transactional(readOnly = true)
+@Transactional(readOnly = GeographyService.READ_ONLY_TRANSACTION)
 public class GeographyService {
 
     private static final int MIN_QUERY_LENGTH = 2;
@@ -29,10 +30,16 @@ public class GeographyService {
     private static final int FIRST_PAGE = 0;
     private static final int EXTRA_SEARCH_RESULT = 1;
 
-    private static final long ALL_MUNICIPALITIES = 0L;
+    static final boolean READ_ONLY_TRANSACTION = true;
+
+    private static final String INVALID_QUERY_MESSAGE = "Invalid geographical search query";
+    private static final String SHORT_QUERY_MESSAGE = "Search query must contain at least two characters";
+    private static final String INVALID_POSTAL_CODE_MESSAGE = "Postal code must contain five digits";
+    private static final String INVALID_PAGINATION_MESSAGE = "Invalid geographical search pagination";
+    private static final String INVALID_MUNICIPALITY_ID_MESSAGE = "Invalid municipality identifier";
 
     private static final Pattern POSTAL_CODE_PATTERN =
-            Pattern.compile("[0-9]{5}");
+            Pattern.compile("[0-9]{" + GeographySearchConstant.POSTAL_CODE_LENGTH + "}");
 
     private static final Pattern NUMERIC_QUERY_PATTERN =
             Pattern.compile("[0-9]+");
@@ -107,7 +114,7 @@ public class GeographyService {
         if (query == null || query.length() > MAX_QUERY_LENGTH) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Invalid geographical search query"
+                    INVALID_QUERY_MESSAGE
             );
         }
     }
@@ -116,7 +123,7 @@ public class GeographyService {
         if (query.length() < MIN_QUERY_LENGTH) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Search query must contain at least two characters"
+                    SHORT_QUERY_MESSAGE
             );
         }
 
@@ -124,7 +131,7 @@ public class GeographyService {
                 && !isPostalCode(query)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Postal code must contain five digits"
+                    INVALID_POSTAL_CODE_MESSAGE
             );
         }
     }
@@ -134,20 +141,20 @@ public class GeographyService {
                 || size < MIN_PAGE_SIZE || size > MAX_PAGE_SIZE) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Invalid geographical search pagination"
+                    INVALID_PAGINATION_MESSAGE
             );
         }
     }
 
     private Long resolveMunicipalityId(Long municipalityId) {
         if (municipalityId == null) {
-            return ALL_MUNICIPALITIES;
+            return GeographySearchConstant.ALL_MUNICIPALITIES;
         }
 
-        if (municipalityId <= ALL_MUNICIPALITIES) {
+        if (municipalityId <= GeographySearchConstant.ALL_MUNICIPALITIES) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "Invalid municipality identifier"
+                    INVALID_MUNICIPALITY_ID_MESSAGE
             );
         }
 
