@@ -1,0 +1,35 @@
+{
+  "source_sha256": {
+    "relacion_municipios(1).zip": "d017a1aedcef8caf8f1d307e3b7c6e1781e99f0dd79970a13f97a07cc40e0474",
+    "Nacional_2025.zip": "960f268774cfb0c61d6b587d7822c0a943b004f6f01c130300b9be296b31c979",
+    "ES.zip": "5f11ce5d438ad9d1676b01ce5eddfd9ec92d09ccba7d83c44f4bda8b6db80be6"
+  },
+  "countries": 1,
+  "autonomous_communities": 19,
+  "provinces_and_statistical_equivalents": 52,
+  "municipalities": 8132,
+  "nomenclator_record_types": {
+    "municipal_totals": 8132,
+    "singular": 62151,
+    "nuclei": 37510,
+    "dispersed": 41239,
+    "collective": 4904
+  },
+  "suppressed_same_name_nuclei": 32439,
+  "localities": 72126,
+  "postal_input_rows": 37867,
+  "postal_matching_outcomes": {
+    "unique_name_match": 19024,
+    "unmatched_name": 17401,
+    "missing_municipality": 821,
+    "ambiguous_name": 507,
+    "province_mismatch": 114
+  },
+  "postal_locality_associations": 18981,
+  "postal_municipality_only_associations": 986,
+  "postal_disputed_municipality_pairs_omitted": 255,
+  "postal_total_associations": 19967,
+  "postal_distinct_source_codes": 11150,
+  "postal_distinct_imported_codes": 10412,
+  "postal_distinct_locality_matched_codes": 9426
+}
