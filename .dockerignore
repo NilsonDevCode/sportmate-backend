@@ -1,0 +1,6 @@
+# Allow only the Dockerfile and the already validated executable artifact.
+**
+!Dockerfile
+!target/
+target/**
+!target/sportmate-backend-0.0.1-SNAPSHOT.jar
