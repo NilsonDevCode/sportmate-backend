@@ -6,7 +6,11 @@ This runbook deploys the existing Java 25 JAR to a Cloud Run service, PostgreSQL
 
 Use a dedicated Google Cloud project with billing enabled. Check free allowances on the actual billing account (other projects, including Monumentos, may share them). Create budget alerts before provisioning, inspect Artifact Registry image storage and network egress, and configure Neon usage alerts. Budgets are not guaranteed spending limits. A zero-euro bill is a goal, not a guarantee.
 
-Initial schedule: every 30 minutes. This means background push and expiry cleanup can be delayed by up to roughly 30 minutes or longer during failures/backlog; the authenticated inbox itself is available immediately after the event transaction. Expired reconfirmations are already rejected by the registration API regardless of cleanup. The job runs one existing bounded batch (20 pushes, up to 100 due events); run manually for demos or tune after measuring. Cloud Run Jobs bill at least one minute per run. At one vCPU, 48 executions/day for 30 days and one minute each is about 86,400 vCPU-seconds and 86,400 GiB-seconds at 1 GiB, before other usage. Neon may remain active for at least five minutes after each query; frequent polling consumes compute quota even when there are no users. Start conservatively, pause the schedule when not demonstrating the app, and monitor actual usage. Never assume a fixed monthly bill.
+The configured maintenance schedule is hourly and currently paused during development. When enabled, background push delivery and physical expiry cleanup may be delayed by approximately one hour or longer during failures or backlog. The authenticated inbox remains available immediately after the event transaction. Expired reconfirmations are rejected by the registration API regardless of cleanup.
+
+The job executes one bounded batch of up to 20 push notifications and 100 due events. Cloud Run Jobs have a minimum billable execution duration of one minute. At one vCPU and 1 GiB, 24 daily executions over 30 days would consume approximately 43,200 vCPU-seconds and 43,200 GiB-seconds at that minimum duration, before additional usage.
+
+Neon compute consumption, network traffic, image storage and secret access must be monitored independently. Keep the schedule paused when not needed. Never assume a fixed monthly bill.
 
 Official references (verify before provisioning):
 
@@ -20,7 +24,7 @@ Official references (verify before provisioning):
 
 ## 1. Local verification (no cloud resources created)
 
-From the repository root, merge F14 first and create `feature/production-deployment`. Apply the F15 script, then:
+From the repository root, use the reviewed release source or create a feature branch for future deployment changes, then:
 
 ```powershell
  git diff --check
@@ -28,7 +32,7 @@ From the repository root, merge F14 first and create `feature/production-deploym
  docker build --platform linux/amd64 -t sportmate-backend:local .
 ```
 
-Expected suite: 266 baseline + 13 tests = 279 tests, zero failures/errors/skips. Validate the real output; do not merge on a failed build. Docker Desktop must be using Linux containers. The Docker context contains only the Dockerfile and the executable JAR. Keep `.env`, PKCS12, Firebase credentials and production files outside the image and Git. Inspect `docker image inspect sportmate-backend:local --format '{{.Config.User}}'` (expected `10001:10001`). The build does not use a production DB. Java/OS updates require rebuilding the image; use an image digest for reproducible deployments after initial validation.
+Validated F15 suite: 279 tests passed, zero failures/errors/skips. Validate the real output; do not merge on a failed build. Docker Desktop must be using Linux containers. The Docker context contains only the Dockerfile and the executable JAR. Keep `.env`, PKCS12, Firebase credentials and production files outside the image and Git. Inspect `docker image inspect sportmate-backend:local --format '{{.Config.User}}'` (expected `10001:10001`). The build does not use a production DB. Java/OS updates require rebuilding the image; use an image digest for reproducible deployments after initial validation.
 
 Optional local one-shot smoke test, with the **local** PostgreSQL and ignored local `.env`, without production profile (never point it at production for a local test):
 
@@ -41,17 +45,17 @@ Expected: `Scheduled maintenance batch completed`, exit 0, no HTTP server. The j
 
 ## 2. Provision Neon and Google Cloud
 
-Create a separate Neon project, PostgreSQL 17, preferably Frankfurt if available. Use a new database (for example `sportmate`) and dedicated database role; do not reuse Monumentos, the local data, or test credentials. Copy the **direct** endpoint, database name and role from Neon Connect. Do not select the pooler. Store the database password only in a password manager and Secret Manager. The application assembles the JDBC URL itself using `sslmode=verify-full` and the JDK trust store. Do not weaken TLS if the connection fails. Migrations V1–V18 will seed the database; no manual SQL import needed. Use synthetic demo data only.
+Create a separate Neon project, PostgreSQL 17, in London, matching the deployed Cloud Run region. Use a new database (for example `sportmate`) and dedicated database role; do not reuse Monumentos, the local data, or test credentials. Copy the **direct** endpoint, database name and role from Neon Connect. Do not select the pooler. Store the database password only in a password manager and Secret Manager. The application assembles the JDBC URL itself using `sslmode=verify-full` and the JDK trust store. Do not weaken TLS if the connection fails. Migrations V1–V18 will seed the database; no manual SQL import needed. Use synthetic demo data only.
 
 Create/select the dedicated Google Cloud project, link billing, set budget alerts. Install Google Cloud CLI if not already present and log in. Run the following in a fresh PowerShell session, substituting **nonsecret** values. Stop on any failed native command; PowerShell 5.1 does not stop automatically on a nonzero native exit code.
 
 ```powershell
 $Project = 'YOUR_SPORTMATE_GCP_PROJECT_ID'
-$Region = 'europe-west3'
+$Region = 'europe-west2'
 $Repository = 'sportmate'
 $Service = 'sportmate-api'
 $Job = 'sportmate-maintenance'
-$Schedule = 'sportmate-maintenance-schedule'
+$Schedule = 'sportmate-maintenance-trigger'
 $RuntimeSa = "sportmate-runtime@$Project.iam.gserviceaccount.com"
 $SchedulerSa = "sportmate-scheduler@$Project.iam.gserviceaccount.com"
 $NeonHost = 'YOUR_DIRECT_NEON_HOST'
@@ -164,10 +168,10 @@ Before enabling public access, test the proxy trust assumption with the same cli
 When the private verification and security checks pass, permit the public API ingress (Spring Security still enforces the existing JWT/MFA allowlist):
 
 ```powershell
-gcloud run services add-iam-policy-binding $Service --project=$Project --region=$Region --member=allUsers --role=roles/run.invoker
+gcloud run services update $Service --project=$Project --region=$Region --no-invoker-iam-check
 ```
 
-Only open the demo when you are ready; this does not create an admin HTTP route. Public access means public citizen registration and traffic may incur costs. For private demo only, leave IAM enabled and do not distribute client credentials to bypass IAM. If organization policy blocks `allUsers`, do not weaken that policy without understanding its impact. Keep API authentication and TLS enabled. Repeat smoke checks against the actual URL without the Google header after opening. Do not publish real municipal accounts or claim this is an official municipal service.
+Only open the demo when you are ready; this does not create an admin HTTP route. Public access means public citizen registration and traffic may incur costs. For private demo only, leave IAM enabled and do not distribute client credentials to bypass IAM. If organization policy blocks public access, do not weaken that policy without understanding its impact. Restore the IAM invocation check with --invoker-iam-check when private access is required. Keep API authentication and TLS enabled. Repeat smoke checks against the actual URL without the Google header after opening. Do not publish real municipal accounts or claim this is an official municipal service.
 
 ## 7. Schedule maintenance independently of API scaling
 
@@ -176,7 +180,7 @@ After the manual job is successful and cost limits are reviewed:
 ```powershell
 gcloud run jobs add-iam-policy-binding $Job --project=$Project --region=$Region --member="serviceAccount:$SchedulerSa" --role=roles/run.invoker
 $JobUri = "https://run.googleapis.com/v2/projects/$Project/locations/$Region/jobs/${Job}:run"
-gcloud scheduler jobs create http $Schedule --project=$Project --location=$Region --schedule='*/30 * * * *' --time-zone=UTC --uri=$JobUri --http-method=POST --oauth-service-account-email=$SchedulerSa --oauth-token-scope='https://www.googleapis.com/auth/cloud-platform' --headers='Content-Type=application/json' --message-body='{}' --max-retry-attempts=0
+gcloud scheduler jobs create http $Schedule --project=$Project --location=$Region --schedule='0 * * * *' --time-zone=Etc/UTC --uri=$JobUri --http-method=POST --oauth-service-account-email=$SchedulerSa --oauth-token-scope='https://www.googleapis.com/auth/cloud-platform' --headers='Content-Type=application/json' --message-body='{}' --max-retry-attempts=0
 gcloud scheduler jobs run $Schedule --project=$Project --location=$Region
 ```
 
@@ -186,7 +190,7 @@ Confirm a new Cloud Run Job execution completes even with API scaled to zero. Sc
 gcloud scheduler jobs pause $Schedule --project=$Project --location=$Region
 ```
 
-Resume with `gcloud scheduler jobs resume ...` when needed. Manual job executions work independently. Do not assume that a paused schedule pauses all Cloud Run or Neon billing. No recurring jobs are created by the F15 file-installation script.
+Resume with `gcloud scheduler jobs resume ...` when needed. Cloud Scheduler must be ENABLED before requesting a manual invocation through Scheduler. After testing, pause the schedule again and verify the corresponding Cloud Run execution completed successfully. Manual job executions work independently. Do not assume that a paused schedule pauses all Cloud Run or Neon billing. No recurring jobs are created by the F15 file-installation script.
 
 ## 8. Local private operator CLI against production
 
@@ -224,14 +228,55 @@ gcloud run jobs execute $Job --project=$Project --region=$Region --wait
 
 These are future activation commands, not required for initial deployment. The inbox and reconfirmation work without Firebase. A job that has no configured devices does not demonstrate FCM delivery. Use an actual Android installation, a synthetic event and participant to verify. Pause or disable push if it fails or costs are excessive.
 
-## 10. Final verification and repository publication
+## 10. Validated deployment status
 
-- Local clean verify reports 279 tests expected, zero failures/errors/skips; Docker image builds and maintenance exits correctly.
-- Neon migrations V1–V18 applied and schema validated; verify catalog counts 69 sports and expected geography counts without exporting credentials.
-- HTTPS API smoke: public geography, protected sports 401, synthetic citizen register/login/refresh/logout, sports 200 with JWT, event creation and concurrent capacity tests; never use production real-user data in automated tests.
-- Local private CLI: register a synthetic town hall, provision staff and complete password change + MFA via a test client; confirm municipal context and deny out-of-scope requests. Do not share the temporary password, challenge, or enrollment URI. Remove demo accounts when no longer needed.
-- Scheduler executes maintenance with service scaled to zero. Verify job logs, cost and stale reconfirmation behavior; FCM real delivery remains open until the Android client exists.
-- Review `git status`, `git diff --check`, tracked files and Git history for secrets before publishing. Do not rely solely on `.gitignore` for historical secrets. Use a private GitHub repository initially and review rights to publish any third-party source/data. Update README with real deployment URL only after successful verification; no credentials or fake test counts.
-- Commit F15 code changes and merge fast-forward only after local verification; if deployment is performed from a candidate feature commit, confirm main points to the exact release commit. Record the deployed image digest and the migration version. Roll back to a known compatible image if required; do not roll back a database by deleting migrations.
+Production deployment completed on 16 December 2026.
 
-Remaining external prerequisites: access to the actual Neon and GCP projects, billing/quota review, provisioning, live proxy verification, deployment and real client testing. This file describes the procedure; it does not claim that these operations have already occurred.
+| Component | Result |
+|---|---|
+| Application release commit | a1d2501 |
+| Automated tests | 279 passed, zero failures/errors/skips |
+| Container user | 10001:10001 |
+| Cloud Run region | europe-west2 |
+| PostgreSQL | Neon PostgreSQL 17.12, London |
+| Database transport | TLS verify-full |
+| Flyway | V1-V18 successfully applied |
+| Sports catalogue | 69 sports |
+| REST API | Public HTTPS ingress, Spring Security enforced |
+| Citizen authentication | Validated |
+| JWT rotation and revocation | Validated |
+| Municipal password change | Validated |
+| TOTP enrollment and verification | Validated |
+| Municipal context | MUNICIPALITY scope validated |
+| UTF-8 responses | Validated |
+| Operator CLI and audit | Validated |
+| Maintenance job | Successfully executed |
+| Cloud Scheduler invocation | Successfully executed |
+| Scheduler state | PAUSED |
+| Firebase push | Disabled pending Android integration |
+
+The deployed Docker image is tagged with the F15 source commit a1d2501, which was merged into main using a fast-forward merge.
+
+Synthetic citizen and municipal accounts were used during production smoke tests. Final operator statistics confirmed zero active accounts, active town halls and active sessions. Historical audit and deactivation records may remain intentionally.
+
+The repository history was scanned with Gitleaks. A narrowly scoped exception covers the verified public RFC 6238 test vector.
+
+## 11. Outstanding checks and operational limitations
+
+- Verify client IP resolution from a second independent network.
+- Extend live territorial isolation tests across municipalities and localities.
+- Extend production event lifecycle and concurrent capacity smoke tests.
+- Validate malformed payload handling and request-size limits.
+- Validate notification delivery using a real Android installation.
+- Validate maintenance backlog and expiry processing with synthetic data.
+- Review database privileges and introduce a dedicated operator role if needed.
+- Monitor actual Cloud Run, Neon, Artifact Registry and Secret Manager consumption.
+- Perform load testing and additional security hardening before real municipal adoption.
+
+Cloud Scheduler remains paused during development. Firebase Cloud Messaging remains disabled until Android integration.
+
+The existing smoke tests are not a comprehensive security audit or production readiness certification.
+
+Keep production credentials, private keys and infrastructure access outside the repository. Never delete or rewrite applied Flyway migrations as a rollback strategy.
+
+Production connection details are deliberately omitted from public-facing documentation. Authorized operators can obtain the actual service URL and database settings from their infrastructure consoles.

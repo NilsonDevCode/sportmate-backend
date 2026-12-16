@@ -9,7 +9,7 @@
 - Ayuntamiento de Elche, local names and variants (El Altet / L'Altet, Els Bassars / Balsares, etc.): https://www.elche.es/pedanias/laltet/ and https://www.elche.es/servicios-sociales/directorio-de-centros/ and https://www.elche.es/movilidad/autobus-a-pedanias/
 
 INE general reuse license for statistical data: Creative Commons Attribution 4.0 (CC BY 4.0), unless otherwise stated. https://www.ine.es/aviso_legal/
-GeoNames dataset license: CC BY 4.0 as stated in the supplied archive's `readme.txt`. License: https://creativecommons.org/licenses/by/4.0/
+GeoNames dataset license: CC BY 4.0 as stated in the supplied archive's `readme.txt` and the official postal dataset documentation at https://download.geonames.org/export/zip/readme.txt. License: https://creativecommons.org/licenses/by/4.0/
 
 This catalogue is derived and modified by SportMate; it is not an official product of INE, GeoNames or any municipality. Original names and INE codes are retained for municipalities and localities. Display names, search names, postal links and duplicate suppression are SportMate transformations. Postal information is incomplete and is not an official Correos postcode validation service. Preserve these attributions in the repository and display appropriate attribution in the clients.
 
@@ -35,3 +35,14 @@ py .\scripts\geography\generate_geography.py `
 ```
 
 Compare the source SHA-256 values and counts in `geography_import_report.json`. `unresolved_postal_rows.csv` lists source rows requiring review; it is not imported. The schema migration V1 is maintained separately and is not overwritten by the generator. Once a Flyway version is applied, do not edit or regenerate it in place. Future data updates require new versioned migrations and must preserve referenced IDs.
+
+
+## Client attribution and licensing scope
+
+The Android and Compose Desktop applications must preserve appropriate attribution to INE and GeoNames, identify SportMate's transformations and provide the applicable source and license links.
+
+The catalogue is not endorsed by INE, GeoNames, Correos or any municipality.
+
+Municipal websites are used as references for geographical names and variants. Their inclusion does not imply a general license to redistribute website content, images or institutional branding.
+
+The geographical data licenses apply to the relevant third-party data. They do not establish a license for the SportMate application source code.

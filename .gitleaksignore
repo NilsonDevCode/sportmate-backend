@@ -1,0 +1,2 @@
+# Public RFC 6238 TOTP test vector. Not a production credential.
+a0ac73f2ea19b2160b8e0ab52ea43686fbf983ef:src/test/java/com/sportmate/backend/auth/infrastructure/security/service/TotpServiceTest.java:generic-api-key:23
