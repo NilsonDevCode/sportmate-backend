@@ -1,0 +1,3298 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SportMate Backend",
+    "version": "0.0.1-SNAPSHOT",
+    "description": "REST contract for Android and Compose Desktop. Local operator CLI is not an HTTP API."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Local development only; production requires HTTPS"
+    }
+  ],
+  "paths": {
+    "/api/v1/geography/countries": {
+      "get": {
+        "tags": [
+          "Geography"
+        ],
+        "operationId": "listCountries",
+        "summary": "list Countries",
+        "description": "No bearer token required. ",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GeographyOptionDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/geography/communities": {
+      "get": {
+        "tags": [
+          "Geography"
+        ],
+        "operationId": "listCommunities",
+        "summary": "list Communities",
+        "description": "No bearer token required. ",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GeographyOptionDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/geography/communities/{communityId}/provinces": {
+      "get": {
+        "tags": [
+          "Geography"
+        ],
+        "operationId": "listProvinces",
+        "summary": "list Provinces",
+        "description": "No bearer token required. ",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GeographyOptionDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "communityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/geography/provinces/{provinceId}/municipalities": {
+      "get": {
+        "tags": [
+          "Geography"
+        ],
+        "operationId": "listMunicipalities",
+        "summary": "list Municipalities",
+        "description": "No bearer token required. ",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GeographyOptionDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "provinceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/geography/municipalities/{municipalityId}/localities": {
+      "get": {
+        "tags": [
+          "Geography"
+        ],
+        "operationId": "listLocalities",
+        "summary": "list Localities",
+        "description": "No bearer token required. ",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LocalityOptionDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/geography/municipalities/{municipalityId}/postal-codes": {
+      "get": {
+        "tags": [
+          "Geography"
+        ],
+        "operationId": "listMunicipalityPostalCodes",
+        "summary": "list Municipality Postal Codes",
+        "description": "No bearer token required. ",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/geography/localities/{localityId}/postal-codes": {
+      "get": {
+        "tags": [
+          "Geography"
+        ],
+        "operationId": "listLocalityPostalCodes",
+        "summary": "list Locality Postal Codes",
+        "description": "No bearer token required. ",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "localityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/geography/search": {
+      "get": {
+        "tags": [
+          "Geography"
+        ],
+        "operationId": "searchGeography",
+        "summary": "search Geography",
+        "description": "No bearer token required. ",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeographySearchResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "municipalityId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20,
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "registerCitizen",
+        "summary": "register Citizen",
+        "description": "No bearer token required. Citizens only; password confirmation and residence required.",
+        "security": [],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokenResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequestDto"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "loginCitizen",
+        "summary": "login Citizen",
+        "description": "No bearer token required. Citizen credentials.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokenResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequestDto"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "refreshSession",
+        "summary": "refresh Session",
+        "description": "No bearer token required. Rotate the refresh token. Serialize refresh calls per session.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokenResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequestDto"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "logoutSession",
+        "summary": "logout Session",
+        "description": "No bearer token required. Revokes the session identified by the refresh token.",
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenRequestDto"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout-all": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "operationId": "logoutAll",
+        "summary": "logout All",
+        "description": "Both authenticated roles. ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/municipal/login": {
+      "post": {
+        "tags": [
+          "Municipal authentication"
+        ],
+        "operationId": "loginMunicipal",
+        "summary": "login Municipal",
+        "description": "No bearer token required. Municipal credentials or a restricted challenge; no ordinary session until MFA verification.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MunicipalChallengeDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequestDto"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/municipal/change-initial-password": {
+      "post": {
+        "tags": [
+          "Municipal authentication"
+        ],
+        "operationId": "changeInitialPassword",
+        "summary": "change Initial Password",
+        "description": "No bearer token required. Municipal credentials or a restricted challenge; no ordinary session until MFA verification.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MunicipalChallengeDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MunicipalPasswordRequestDto"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/municipal/mfa/enrollment": {
+      "post": {
+        "tags": [
+          "Municipal authentication"
+        ],
+        "operationId": "enrollMfa",
+        "summary": "enroll Mfa",
+        "description": "No bearer token required. Municipal credentials or a restricted challenge; no ordinary session until MFA verification.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MunicipalEnrollmentDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MunicipalChallengeRequestDto"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/municipal/mfa/verify": {
+      "post": {
+        "tags": [
+          "Municipal authentication"
+        ],
+        "operationId": "verifyMfa",
+        "summary": "verify Mfa",
+        "description": "No bearer token required. Municipal credentials or a restricted challenge; no ordinary session until MFA verification.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthTokenResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MunicipalTotpRequestDto"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "ownProfile",
+        "summary": "own Profile",
+        "description": "Both authenticated roles. ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "updateOwnProfile",
+        "summary": "update Own Profile",
+        "description": "CITIZEN. Null top-level fields unchanged; residence replaces the previous selection.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserProfileRequestDto"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/change-password": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "changePassword",
+        "summary": "change Password",
+        "description": "Both authenticated roles. Revokes sessions; sign in again.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequestDto"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/me/deletion": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "operationId": "deleteOwnAccount",
+        "summary": "delete Own Account",
+        "description": "CITIZEN. ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccountRequestDto"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/town-halls/me": {
+      "get": {
+        "tags": [
+          "Municipal context"
+        ],
+        "operationId": "municipalContext",
+        "summary": "municipal Context",
+        "description": "MUNICIPAL_ADMIN. ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MunicipalContextDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sports": {
+      "get": {
+        "tags": [
+          "Sports"
+        ],
+        "operationId": "listSports",
+        "summary": "list Sports",
+        "description": "Both authenticated roles. ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SportDto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "operationId": "listEvents",
+        "summary": "list Events",
+        "description": "Both authenticated roles. Citizen discovery shows published future events; municipal queries are restricted to own institution and territory.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPageDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "municipalityId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "localityId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "communityId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "provinceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "sportId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "organizerType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/EventOrganizerTypeEnum"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SportCategoryEnum"
+            }
+          },
+          {
+            "name": "postalCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{5}$"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Inclusive UTC instant"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Exclusive UTC instant"
+          },
+          {
+            "name": "availableOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "text",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "operationId": "createEvent",
+        "summary": "create Event",
+        "description": "Both authenticated roles. Organizer inferred from session. Citizen organizer occupies a place.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventRequestDto"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/mine": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "operationId": "ownEvents",
+        "summary": "own Events",
+        "description": "Both authenticated roles. ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPageDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{eventId}": {
+      "get": {
+        "tags": [
+          "Events"
+        ],
+        "operationId": "eventDetail",
+        "summary": "event Detail",
+        "description": "Both authenticated roles. ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Events"
+        ],
+        "operationId": "updateEvent",
+        "summary": "update Event",
+        "description": "Both authenticated roles. Organizer only; significant changes affecting other participants require changeReason and reconfirmation.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventRequestDto"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/cancellation": {
+      "post": {
+        "tags": [
+          "Events"
+        ],
+        "operationId": "cancelEvent",
+        "summary": "cancel Event",
+        "description": "Both authenticated roles. Organizer only; notifies and cancels registrations.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventCancellationRequestDto"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/registrations": {
+      "post": {
+        "tags": [
+          "Registrations"
+        ],
+        "operationId": "registerForEvent",
+        "summary": "register For Event",
+        "description": "CITIZEN. ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{eventId}/registrations/me": {
+      "delete": {
+        "tags": [
+          "Registrations"
+        ],
+        "operationId": "cancelRegistration",
+        "summary": "cancel Registration",
+        "description": "CITIZEN. ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{eventId}/registrations/me/reconfirmation": {
+      "post": {
+        "tags": [
+          "Registrations"
+        ],
+        "operationId": "reconfirmRegistration",
+        "summary": "reconfirm Registration",
+        "description": "CITIZEN. Use registration.reconfirmationRevision or notification.eventRevision for the pending change, not necessarily the latest event revision.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{eventId}/participants": {
+      "get": {
+        "tags": [
+          "Registrations"
+        ],
+        "operationId": "eventParticipants",
+        "summary": "event Participants",
+        "description": "Both authenticated roles. Authorized organizer only.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParticipantPageDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/registrations/me": {
+      "get": {
+        "tags": [
+          "Registrations"
+        ],
+        "operationId": "ownRegistrations",
+        "summary": "own Registrations",
+        "description": "CITIZEN. ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnRegistrationPageDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "listNotifications",
+        "summary": "list Notifications",
+        "description": "CITIZEN. ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPageDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/{notificationId}/read": {
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "markNotificationRead",
+        "summary": "mark Notification Read",
+        "description": "CITIZEN. ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "notificationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/device": {
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "bindDevice",
+        "summary": "bind Device",
+        "description": "CITIZEN. Bind Firebase installation ID to current session.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationDeviceRequestDto"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "unbindDevice",
+        "summary": "unbind Device",
+        "description": "CITIZEN. ",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "GeographyOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "x-java-type": "com.sportmate.backend.geography.application.dto.GeographyOptionDto",
+        "required": [
+          "id",
+          "code",
+          "name"
+        ]
+      },
+      "GeographySearchResponseDto": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeographySearchResultDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        },
+        "x-java-type": "com.sportmate.backend.geography.application.dto.GeographySearchResponseDto",
+        "required": [
+          "results",
+          "page",
+          "size",
+          "hasMore"
+        ]
+      },
+      "GeographySearchResultDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "municipalityId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "municipalityCode": {
+            "type": "string"
+          },
+          "municipalityName": {
+            "type": "string"
+          },
+          "localityId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "localityCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "localityName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "localityKind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parentLocalityName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provinceId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "provinceName": {
+            "type": "string"
+          },
+          "autonomousCommunityId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "autonomousCommunityName": {
+            "type": "string"
+          },
+          "countryId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "countryName": {
+            "type": "string"
+          },
+          "postalCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "x-java-type": "com.sportmate.backend.geography.application.dto.GeographySearchResultDto",
+        "required": [
+          "type",
+          "municipalityId",
+          "municipalityCode",
+          "municipalityName",
+          "provinceId",
+          "provinceName",
+          "autonomousCommunityId",
+          "autonomousCommunityName",
+          "countryId",
+          "countryName",
+          "postalCodes"
+        ]
+      },
+      "LocalityOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "parentId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parentName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "x-java-type": "com.sportmate.backend.geography.application.dto.LocalityOptionDto",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "kind"
+        ]
+      },
+      "RegisterRequestDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "minLength": 1,
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72,
+            "format": "password",
+            "writeOnly": true,
+            "description": "BCrypt input limited to 72 UTF-8 bytes; new passwords must also meet the password policy."
+          },
+          "passwordConfirmation": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72,
+            "format": "password",
+            "writeOnly": true,
+            "description": "BCrypt input limited to 72 UTF-8 bytes; new passwords must also meet the password policy."
+          },
+          "firstName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "lastName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "municipalityId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "localityId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "postalCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 5,
+                "maxLength": 5,
+                "pattern": "^[0-9]{5}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "passwordConfirmation",
+          "firstName",
+          "lastName",
+          "municipalityId"
+        ],
+        "x-java-type": "com.sportmate.backend.auth.application.dto.RegisterRequestDto"
+      },
+      "RefreshTokenRequestDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 43,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "refreshToken"
+        ],
+        "x-java-type": "com.sportmate.backend.auth.application.dto.RefreshTokenRequestDto"
+      },
+      "MunicipalChallengeDto": {
+        "type": "object",
+        "properties": {
+          "challengeToken": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "$ref": "#/components/schemas/MunicipalAccessStateEnum"
+          }
+        },
+        "x-java-type": "com.sportmate.backend.auth.application.dto.MunicipalChallengeDto",
+        "required": [
+          "challengeToken",
+          "expiresAt",
+          "state"
+        ]
+      },
+      "AuthTokenResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "tokenType": {
+            "type": "string"
+          },
+          "accessTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refreshTokenExpiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "x-java-type": "com.sportmate.backend.auth.application.dto.AuthTokenResponseDto",
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "tokenType",
+          "accessTokenExpiresAt",
+          "refreshTokenExpiresAt"
+        ]
+      },
+      "MunicipalPasswordRequestDto": {
+        "type": "object",
+        "properties": {
+          "challengeToken": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "writeOnly": true
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72,
+            "format": "password",
+            "writeOnly": true,
+            "description": "BCrypt input limited to 72 UTF-8 bytes; new passwords must also meet the password policy."
+          },
+          "newPasswordConfirmation": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72,
+            "format": "password",
+            "writeOnly": true,
+            "description": "BCrypt input limited to 72 UTF-8 bytes; new passwords must also meet the password policy."
+          }
+        },
+        "required": [
+          "challengeToken",
+          "newPassword",
+          "newPasswordConfirmation"
+        ],
+        "x-java-type": "com.sportmate.backend.auth.application.dto.MunicipalPasswordRequestDto"
+      },
+      "MunicipalEnrollmentDto": {
+        "type": "object",
+        "properties": {
+          "otpAuthUri": {
+            "type": "string"
+          }
+        },
+        "x-java-type": "com.sportmate.backend.auth.application.dto.MunicipalEnrollmentDto",
+        "required": [
+          "otpAuthUri"
+        ]
+      },
+      "MunicipalTotpRequestDto": {
+        "type": "object",
+        "properties": {
+          "challengeToken": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "writeOnly": true
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[0-9]{6}$",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "challengeToken",
+          "code"
+        ],
+        "x-java-type": "com.sportmate.backend.auth.application.dto.MunicipalTotpRequestDto"
+      },
+      "MunicipalChallengeRequestDto": {
+        "type": "object",
+        "properties": {
+          "challengeToken": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "challengeToken"
+        ],
+        "x-java-type": "com.sportmate.backend.auth.application.dto.MunicipalChallengeRequestDto"
+      },
+      "SportDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/SportCategoryEnum"
+          },
+          "categoryName": {
+            "type": "string"
+          }
+        },
+        "x-java-type": "com.sportmate.backend.sport.application.dto.SportDto",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "category",
+          "categoryName"
+        ]
+      },
+      "EventPageDto": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "x-java-type": "com.sportmate.backend.event.application.dto.EventPageDto",
+        "required": [
+          "events",
+          "page",
+          "totalPages",
+          "totalElements"
+        ]
+      },
+      "EventCancellationRequestDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "x-java-type": "com.sportmate.backend.event.application.dto.EventCancellationRequestDto"
+      },
+      "EventLocationDto": {
+        "type": "object",
+        "properties": {
+          "municipalityName": {
+            "type": "string"
+          },
+          "localityName": {
+            "type": "string"
+          },
+          "zoneId": {
+            "type": "string"
+          }
+        },
+        "x-java-type": "com.sportmate.backend.event.application.dto.EventLocationDto",
+        "required": [
+          "municipalityName",
+          "localityName",
+          "zoneId"
+        ]
+      },
+      "EventRequestDto": {
+        "type": "object",
+        "properties": {
+          "sportId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "municipalityId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "localityId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "mapsUrl": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "changeReason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "sportId",
+          "municipalityId",
+          "localityId",
+          "title",
+          "description",
+          "mapsUrl",
+          "capacity",
+          "startsAt"
+        ],
+        "x-java-type": "com.sportmate.backend.event.application.dto.EventRequestDto"
+      },
+      "EventDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizerType": {
+            "$ref": "#/components/schemas/EventOrganizerTypeEnum"
+          },
+          "organizerUserId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "townHallId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "organizerName": {
+            "type": "string"
+          },
+          "sportId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "municipalityId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "localityId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "location": {
+            "$ref": "#/components/schemas/EventLocationDto"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "mapsUrl": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "occupiedPlaces": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "availablePlaces": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EventStatusEnum"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cancellationReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "x-java-type": "com.sportmate.backend.event.application.dto.EventDto",
+        "required": [
+          "id",
+          "organizerType",
+          "organizerName",
+          "sportId",
+          "municipalityId",
+          "localityId",
+          "location",
+          "title",
+          "description",
+          "mapsUrl",
+          "capacity",
+          "occupiedPlaces",
+          "availablePlaces",
+          "startsAt",
+          "status",
+          "revision"
+        ]
+      },
+      "TownHallDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "municipalityId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "municipalityCode": {
+            "type": "string"
+          },
+          "municipalityName": {
+            "type": "string"
+          },
+          "provinceId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "provinceName": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "x-java-type": "com.sportmate.backend.townhall.application.dto.TownHallDto",
+        "required": [
+          "id",
+          "municipalityId",
+          "municipalityCode",
+          "municipalityName",
+          "provinceId",
+          "provinceName",
+          "active"
+        ]
+      },
+      "MunicipalLocalityDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ineCode": {
+            "type": "string"
+          },
+          "parentId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "type": "string"
+          }
+        },
+        "x-java-type": "com.sportmate.backend.townhall.application.dto.MunicipalLocalityDto",
+        "required": [
+          "id",
+          "name",
+          "ineCode",
+          "kind"
+        ]
+      },
+      "MunicipalContextDto": {
+        "type": "object",
+        "properties": {
+          "townHall": {
+            "$ref": "#/components/schemas/TownHallDto"
+          },
+          "managementScope": {
+            "$ref": "#/components/schemas/MunicipalManagementScopeEnum"
+          },
+          "assignedLocalityId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "localities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MunicipalLocalityDto"
+            }
+          }
+        },
+        "x-java-type": "com.sportmate.backend.townhall.application.dto.MunicipalContextDto",
+        "required": [
+          "townHall",
+          "managementScope",
+          "localities"
+        ]
+      },
+      "NotificationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "$ref": "#/components/schemas/NotificationTypeEnum"
+          },
+          "title": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "previousStartsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "eventRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "readAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "x-java-type": "com.sportmate.backend.notification.application.dto.NotificationDto",
+        "required": [
+          "id",
+          "eventId",
+          "type",
+          "title",
+          "reason",
+          "previousStartsAt",
+          "startsAt",
+          "eventRevision",
+          "createdAt"
+        ]
+      },
+      "NotificationPageDto": {
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotificationDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unreadCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "x-java-type": "com.sportmate.backend.notification.application.dto.NotificationPageDto",
+        "required": [
+          "content",
+          "page",
+          "totalElements",
+          "unreadCount"
+        ]
+      },
+      "NotificationDeviceRequestDto": {
+        "type": "object",
+        "properties": {
+          "installationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "installationId"
+        ],
+        "x-java-type": "com.sportmate.backend.notification.application.dto.NotificationDeviceRequestDto"
+      },
+      "ApiErrorDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "invalidFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "x-java-type": "com.sportmate.backend.shared.presentation.dto.ApiErrorDto",
+        "required": [
+          "status",
+          "code",
+          "message",
+          "invalidFields"
+        ]
+      },
+      "UserProfileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/UserRoleEnum"
+          },
+          "municipalityId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "localityId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "postalCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "x-java-type": "com.sportmate.backend.user.application.dto.UserProfileDto",
+        "required": [
+          "id",
+          "email",
+          "firstName",
+          "lastName",
+          "role",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "UpdateUserProfileRequestDto": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lastName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "residence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserResidenceRequestDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "x-java-type": "com.sportmate.backend.user.application.dto.UpdateUserProfileRequestDto"
+      },
+      "UserResidenceRequestDto": {
+        "type": "object",
+        "properties": {
+          "municipalityId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "localityId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "postalCode": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 5,
+                "maxLength": 5,
+                "pattern": "^[0-9]{5}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "municipalityId"
+        ],
+        "x-java-type": "com.sportmate.backend.user.application.dto.UserResidenceRequestDto"
+      },
+      "ChangePasswordRequestDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 72,
+            "format": "password",
+            "writeOnly": true,
+            "description": "BCrypt input limited to 72 UTF-8 bytes; new passwords must also meet the password policy."
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72,
+            "format": "password",
+            "writeOnly": true,
+            "description": "BCrypt input limited to 72 UTF-8 bytes; new passwords must also meet the password policy."
+          },
+          "newPasswordConfirmation": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 72,
+            "format": "password",
+            "writeOnly": true,
+            "description": "BCrypt input limited to 72 UTF-8 bytes; new passwords must also meet the password policy."
+          }
+        },
+        "required": [
+          "currentPassword",
+          "newPassword",
+          "newPasswordConfirmation"
+        ],
+        "x-java-type": "com.sportmate.backend.user.application.dto.ChangePasswordRequestDto"
+      },
+      "DeleteAccountRequestDto": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 72,
+            "format": "password",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "currentPassword"
+        ],
+        "x-java-type": "com.sportmate.backend.user.application.dto.DeleteAccountRequestDto"
+      },
+      "ParticipantDto": {
+        "type": "object",
+        "properties": {
+          "registrationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RegistrationStatusEnum"
+          }
+        },
+        "x-java-type": "com.sportmate.backend.registration.application.dto.ParticipantDto",
+        "required": [
+          "registrationId",
+          "userId",
+          "firstName",
+          "lastName",
+          "status"
+        ]
+      },
+      "RegistrationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/RegistrationStatusEnum"
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reconfirmationRevision": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "x-java-type": "com.sportmate.backend.registration.application.dto.RegistrationDto",
+        "required": [
+          "id",
+          "eventId",
+          "status",
+          "registeredAt",
+          "updatedAt"
+        ]
+      },
+      "LoginRequestDto": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1,
+            "writeOnly": true
+          }
+        },
+        "x-java-type": "com.sportmate.backend.auth.application.dto.LoginRequestDto"
+      },
+      "MunicipalAccessStateEnum": {
+        "type": "string",
+        "enum": [
+          "PASSWORD_CHANGE_REQUIRED",
+          "MFA_ENROLLMENT_REQUIRED",
+          "READY"
+        ],
+        "x-java-type": "com.sportmate.backend.user.domain.enumeration.MunicipalAccessStateEnum"
+      },
+      "UserRoleEnum": {
+        "type": "string",
+        "enum": [
+          "CITIZEN",
+          "MUNICIPAL_ADMIN"
+        ],
+        "x-java-type": "com.sportmate.backend.user.domain.enumeration.UserRoleEnum"
+      },
+      "SportCategoryEnum": {
+        "type": "string",
+        "enum": [
+          "TEAM_SPORTS",
+          "RACKET_SPORTS",
+          "ATHLETICS_ENDURANCE",
+          "WATER_SPORTS",
+          "CYCLING",
+          "COMBAT_SPORTS",
+          "OUTDOOR_SPORTS",
+          "STRENGTH_CONDITIONING",
+          "WELLNESS_MOVEMENT",
+          "PRECISION_SPORTS",
+          "URBAN_SPORTS",
+          "WINTER_SPORTS",
+          "OTHER_SPORTS"
+        ],
+        "x-java-type": "com.sportmate.backend.sport.domain.enumeration.SportCategoryEnum"
+      },
+      "EventOrganizerTypeEnum": {
+        "type": "string",
+        "enum": [
+          "PRIVATE",
+          "MUNICIPAL"
+        ],
+        "x-java-type": "com.sportmate.backend.event.domain.enumeration.EventOrganizerTypeEnum"
+      },
+      "EventStatusEnum": {
+        "type": "string",
+        "enum": [
+          "PUBLISHED",
+          "CANCELLED"
+        ],
+        "x-java-type": "com.sportmate.backend.event.domain.enumeration.EventStatusEnum"
+      },
+      "MunicipalManagementScopeEnum": {
+        "type": "string",
+        "enum": [
+          "MUNICIPALITY",
+          "LOCALITY"
+        ],
+        "x-java-type": "com.sportmate.backend.townhall.domain.enumeration.MunicipalManagementScopeEnum"
+      },
+      "NotificationTypeEnum": {
+        "type": "string",
+        "enum": [
+          "EVENT_CHANGED",
+          "EVENT_CANCELLED"
+        ],
+        "x-java-type": "com.sportmate.backend.notification.domain.enumeration.NotificationTypeEnum"
+      },
+      "RegistrationStatusEnum": {
+        "type": "string",
+        "enum": [
+          "CONFIRMED",
+          "CANCELLED",
+          "PENDING_RECONFIRMATION"
+        ],
+        "x-java-type": "com.sportmate.backend.registration.domain.enumeration.RegistrationStatusEnum"
+      },
+      "ParticipantPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParticipantDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "x-java-type": "com.sportmate.backend.registration.application.dto.RegistrationPageDto",
+        "required": [
+          "items",
+          "page",
+          "totalPages",
+          "totalElements"
+        ]
+      },
+      "OwnRegistrationPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegistrationDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "x-java-type": "com.sportmate.backend.registration.application.dto.RegistrationPageDto",
+        "required": [
+          "items",
+          "page",
+          "totalPages",
+          "totalElements"
+        ]
+      }
+    }
+  }
+}
