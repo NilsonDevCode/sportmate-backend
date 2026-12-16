@@ -39,6 +39,12 @@ public class RegistrationController {
                 .body(commands.register(actor(principal), eventId));
     }
 
+    @PostMapping(RegistrationApiConstant.RECONFIRM_ENDPOINT)
+    public ResponseEntity<RegistrationDto> reconfirm(@AuthenticationPrincipal Jwt principal,
+            @PathVariable(EventApiConstant.EVENT_ID) UUID eventId, @RequestParam(EventApiConstant.REVISION_PARAM) long revision) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(commands.reconfirm(actor(principal), eventId, revision));
+    }
+
     @DeleteMapping(RegistrationApiConstant.OWN_REGISTRATION_ENDPOINT)
     public ResponseEntity<Void> cancel(@AuthenticationPrincipal Jwt principal, @PathVariable(EventApiConstant.EVENT_ID) UUID eventId) {
         commands.cancel(actor(principal), eventId);

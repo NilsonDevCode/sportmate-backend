@@ -22,7 +22,7 @@ public final class EventConstant {
     public static final String INVALID_MAPS = "A valid HTTPS Google Maps link is required";
     public static final String INVALID_INPUT = "Invalid event data";
     public static final String CAPACITY_CONFLICT = "Capacity cannot be lower than occupied places";
-    public static final String RECONFIRMATION_REQUIRED = "Changes affecting participants require reconfirmation support";
+    public static final String CHANGE_REASON_REQUIRED = "A reason is required for changes affecting participants";
     public static final String ACCOUNT_REMOVED = "Organizer account removed";
     public static final String HALL_RETIRED = "Municipal organizer retired";
     public static final String INVALID_PAGE = "Invalid page or page size";

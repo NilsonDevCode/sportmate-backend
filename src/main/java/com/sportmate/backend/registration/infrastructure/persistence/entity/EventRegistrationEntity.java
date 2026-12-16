@@ -39,6 +39,9 @@ public class EventRegistrationEntity {
     @Column(name = PersistenceConstant.UPDATED_AT_COLUMN, nullable = PersistenceConstant.NOT_NULLABLE)
     private Instant updatedAt;
 
+    @Column(name = RegistrationSchemaConstant.RECONFIRMATION_REVISION_COLUMN, nullable = PersistenceConstant.NULLABLE)
+    private Long reconfirmationRevision;
+
     protected EventRegistrationEntity() {
         // no-op
     }
@@ -51,13 +54,31 @@ public class EventRegistrationEntity {
 
     public void confirm(Instant now) {
         status = RegistrationStatusEnum.CONFIRMED;
+        reconfirmationRevision = null;
         registeredAt = now;
         updatedAt = now;
     }
 
     public void cancel(Instant now) {
         status = RegistrationStatusEnum.CANCELLED;
+        reconfirmationRevision = null;
         updatedAt = now;
+    }
+
+    public void requireReconfirmation(long revision, Instant now) {
+        status = RegistrationStatusEnum.PENDING_RECONFIRMATION;
+        reconfirmationRevision = revision;
+        updatedAt = now;
+    }
+
+    public void reconfirm(Instant now) {
+        status = RegistrationStatusEnum.CONFIRMED;
+        reconfirmationRevision = null;
+        updatedAt = now;
+    }
+
+    public Long getReconfirmationRevision() {
+        return reconfirmationRevision;
     }
 
     public UUID getId() {

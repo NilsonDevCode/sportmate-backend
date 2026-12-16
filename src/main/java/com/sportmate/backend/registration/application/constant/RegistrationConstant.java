@@ -7,6 +7,8 @@ public final class RegistrationConstant {
     public static final String NOT_REGISTERED = "User has no active registration";
     public static final String ORGANIZER_CANNOT_LEAVE = "Organizer must cancel the event instead";
 
+    public static final String STALE_RECONFIRMATION = "Reconfirmation is missing or outdated; reload the registration";
+
     private RegistrationConstant() {
         // no-op
     }

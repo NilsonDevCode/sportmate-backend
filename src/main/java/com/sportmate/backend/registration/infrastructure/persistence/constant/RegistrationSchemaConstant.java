@@ -8,6 +8,8 @@ public final class RegistrationSchemaConstant {
     public static final String REGISTERED_AT_COLUMN = "registered_at";
     public static final int STATUS_LENGTH = 24;
 
+    public static final String RECONFIRMATION_REVISION_COLUMN = "reconfirmation_revision";
+
     private RegistrationSchemaConstant() {
         // no-op
     }

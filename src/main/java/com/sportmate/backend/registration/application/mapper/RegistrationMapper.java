@@ -17,7 +17,7 @@ public class RegistrationMapper {
 
     public RegistrationDto toDto(EventRegistrationEntity registration) {
         return new RegistrationDto(registration.getId(), registration.getEventId(), registration.getUserId(),
-                registration.getStatus(), registration.getRegisteredAt(), registration.getUpdatedAt());
+                registration.getStatus(), registration.getRegisteredAt(), registration.getUpdatedAt(), registration.getReconfirmationRevision());
     }
 
     public ParticipantDto toParticipant(EventRegistrationEntity registration) {

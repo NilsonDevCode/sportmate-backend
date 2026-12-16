@@ -6,10 +6,12 @@ import com.sportmate.backend.event.infrastructure.persistence.entity.EventEntity
 import com.sportmate.backend.registration.application.constant.RegistrationConstant;
 import com.sportmate.backend.registration.application.dto.RegistrationDto;
 import com.sportmate.backend.registration.application.mapper.RegistrationMapper;
+import com.sportmate.backend.registration.domain.enumeration.RegistrationStatusEnum;
 import com.sportmate.backend.registration.infrastructure.persistence.entity.EventRegistrationEntity;
 import com.sportmate.backend.registration.infrastructure.persistence.repository.EventRegistrationRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -64,6 +66,20 @@ public class RegistrationCommandService {
         EventRegistrationEntity registration = registrations.findByEventIdAndUserId(eventId, actorId)
                 .filter(capacity::occupies).orElseThrow(() -> conflict(RegistrationConstant.NOT_REGISTERED));
         registration.cancel(now);
+    }
+
+    @Transactional
+    public RegistrationDto reconfirm(UUID actorId, UUID eventId, long revision) {
+        access.lockCitizen(actorId);
+        EventEntity event = locks.lock(eventId);
+        Instant now = clock.instant();
+        locks.requireOpen(event, now);
+        EventRegistrationEntity registration = registrations.findByEventIdAndUserId(eventId, actorId)
+                .filter(item -> item.getStatus() == RegistrationStatusEnum.PENDING_RECONFIRMATION)
+                .filter(item -> Objects.equals(item.getReconfirmationRevision(), revision))
+                .orElseThrow(() -> conflict(RegistrationConstant.STALE_RECONFIRMATION));
+        registration.reconfirm(now);
+        return mapper.toDto(registration);
     }
 
     private EventRegistrationEntity confirm(UUID eventId, UUID actorId, EventRegistrationEntity existing, Instant now) {

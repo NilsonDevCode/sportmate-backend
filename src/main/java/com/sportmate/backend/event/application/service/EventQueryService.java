@@ -31,14 +31,16 @@ public class EventQueryService {
     private final MunicipalTerritoryService territory;
     private final EventMapper mapper;
     private final Clock clock;
+    private final EventFilterValidationService validation;
 
     public EventQueryService(EventRepository events, EventAccessService access, MunicipalTerritoryService territory,
-            EventMapper mapper, Clock clock) {
+            EventMapper mapper, Clock clock, EventFilterValidationService validation) {
         this.events = events;
         this.access = access;
         this.territory = territory;
         this.mapper = mapper;
         this.clock = clock;
+        this.validation = validation;
     }
 
     @Transactional
@@ -83,14 +85,11 @@ public class EventQueryService {
         if (locality != null && context.localities().stream().noneMatch(option -> option.id().equals(locality))) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, EventConstant.FORBIDDEN);
         }
-        return new EventFilterDto(municipalityId, locality, EventOrganizerTypeEnum.MUNICIPAL, filter.page(), filter.size());
+        return filter.withMunicipalTerritory(municipalityId, locality);
     }
 
     private EventPageDto find(EventFilterDto filter, UUID hallId, UUID ownerId) {
-        if (filter.page() < EventConstant.DEFAULT_PAGE || filter.size() < EventConstant.MIN_CAPACITY
-                || filter.size() > EventConstant.MAX_PAGE_SIZE) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, EventConstant.INVALID_PAGE);
-        }
+        validation.validate(filter);
         Page<EventEntity> page = events.findAll(EventSpecification.visible(filter, hallId, ownerId, clock.instant()),
                 PageRequest.of(filter.page(), filter.size(), Sort.by(EventSpecification.STARTS_AT, EventSpecification.ID)));
         return new EventPageDto(page.getContent().stream().map(mapper::toDto).toList(), page.getNumber(),

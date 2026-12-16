@@ -9,10 +9,18 @@ import com.sportmate.backend.event.application.service.EventCommandService;
 import com.sportmate.backend.event.application.service.EventQueryService;
 import com.sportmate.backend.event.domain.enumeration.EventOrganizerTypeEnum;
 import com.sportmate.backend.event.domain.enumeration.EventStatusEnum;
+import com.sportmate.backend.notification.application.dto.NotificationDto;
+import com.sportmate.backend.notification.application.service.NotificationInboxService;
+import com.sportmate.backend.notification.application.service.PushDeliveryService;
+import com.sportmate.backend.notification.domain.enumeration.NotificationTypeEnum;
+import com.sportmate.backend.notification.domain.model.PushClaim;
+import com.sportmate.backend.notification.infrastructure.persistence.repository.PushRepository;
 import com.sportmate.backend.registration.application.dto.RegistrationDto;
 import com.sportmate.backend.registration.application.service.RegistrationCommandService;
 import com.sportmate.backend.registration.application.service.RegistrationQueryService;
 import com.sportmate.backend.registration.domain.enumeration.RegistrationStatusEnum;
+import com.sportmate.backend.registration.infrastructure.persistence.repository.ReconfirmationExpiryRepository;
+import com.sportmate.backend.sport.domain.enumeration.SportCategoryEnum;
 import com.sportmate.backend.townhall.application.dto.MunicipalStaffRequestDto;
 import com.sportmate.backend.townhall.application.dto.TownHallDto;
 import com.sportmate.backend.townhall.application.service.MunicipalStaffAdministrationService;
@@ -32,12 +40,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
@@ -46,10 +56,15 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.server.ResponseStatusException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -91,6 +106,36 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
              "mapsUrl":"%s","capacity":%d,"startsAt":"%s"}
             """;
 
+    private static final String NOTIFICATIONS_PATH = "/api/v1/notifications";
+    private static final String NOTIFICATION_READ_PATH = NOTIFICATIONS_PATH + "/{notificationId}/read";
+    private static final String DEVICE_PATH = NOTIFICATIONS_PATH + "/device";
+    private static final String RECONFIRM_PATH = EVENTS_PATH + "/{eventId}/registrations/me/reconfirmation";
+    private static final String REVISION_PARAMETER = "revision";
+    private static final String INSTALLATION_ID = "cExampleInstallation123";
+    private static final String DEVICE_BODY = "{\"installationId\":\"%s\"}";
+    private static final String ROLLBACK_MESSAGE = "Force transaction rollback";
+    private static final String TOTAL_ELEMENTS_JSON = "$.totalElements";
+    private static final String TEXT_PARAM = "text";
+    private static final String SPORT_PARAM = "sportId";
+    private static final String AVAILABLE_PARAM = "availableOnly";
+    private static final String TRUE_TEXT = "true";
+    private static final String TEXT_QUERY = "futbol";
+    private static final String ACCENTED_TITLE = "FÚTBOL amistoso";
+    private static final String WILDCARD_QUERY = "%";
+    private static final String INVALID_POSTAL = "not-a-code";
+    private static final String ALTET_POSTAL = "03195";
+    private static final long VALENCIAN_COMMUNITY = 10L;
+    private static final long ALICANTE_PROVINCE = 3L;
+    private static final long OTHER_PROVINCE = 28L;
+    private static final long LEASE_EXPIRY_SECONDS = 301L;
+    private static final long RETRY_EXPIRY_SECONDS = 301L;
+    private static final long SECOND_REVISION = 2L;
+    private static final long ONE_RESULT = 1L;
+    private static final long NO_RESULTS = 0L;
+
+    private final NotificationInboxService inbox;
+    private final PushRepository push;
+    private final ReconfirmationExpiryRepository expiry;
     private final EventCommandService events;
     private final EventQueryService queries;
     private final RegistrationCommandService registrations;
@@ -106,7 +151,8 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
     EventRegistrationIntegrationTest(WebApplicationContext context, JdbcTemplate jdbcTemplate,
             EventCommandService events, EventQueryService queries, RegistrationCommandService registrations,
             RegistrationQueryService registrationQueries, UserRepository users, TownHallRegistrationService halls,
-            MunicipalStaffAdministrationService staff, TransactionTemplate transactions, PasswordEncoder passwords, Clock clock) {
+            MunicipalStaffAdministrationService staff, TransactionTemplate transactions, PasswordEncoder passwords, Clock clock,
+            NotificationInboxService inbox, PushRepository push, ReconfirmationExpiryRepository expiry) {
         super(context, jdbcTemplate);
         this.events = events;
         this.queries = queries;
@@ -118,6 +164,9 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
         this.transactions = transactions;
         this.passwords = passwords;
         this.clock = clock;
+        this.inbox = inbox;
+        this.push = push;
+        this.expiry = expiry;
     }
 
     @Test
@@ -180,11 +229,11 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
     }
 
     @Test
-    void significantChangesWithParticipantsAreDeferredUntilReconfirmationPhase() {
+    void significantChangesWithParticipantsRequireReason() {
         UUID owner = citizen();
         EventDto event = create(owner, THREE);
         registrations.register(citizen(), event.id());
-        expect(HttpStatus.CONFLICT, () -> events.update(owner, event.id(), event.revision(),
+        expect(HttpStatus.BAD_REQUEST, () -> events.update(owner, event.id(), event.revision(),
                 request(ELCHE, ALTET, THREE, event.startsAt().plus(CHANGE_HOURS, ChronoUnit.HOURS))));
     }
 
@@ -314,6 +363,7 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
         staff.retireTownHall(hall.id());
         assertEquals(EventStatusEnum.CANCELLED, queries.detail(participant, event.id()).status());
         assertEquals(RegistrationStatusEnum.CANCELLED, registrationQueries.own(participant, PAGE, SIZE).items().getFirst().status());
+        assertEquals(NotificationTypeEnum.EVENT_CANCELLED, notification(participant).type());
     }
 
     @Test
@@ -329,6 +379,7 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
         EventDto cancelled = queries.detail(other, owned.id());
         assertEquals(EventStatusEnum.CANCELLED, cancelled.status());
         assertNull(cancelled.organizerUserId());
+        assertEquals(NotificationTypeEnum.EVENT_CANCELLED, notification(other).type());
         assertEquals(ONE, queries.detail(other, joined.id()).availablePlaces());
     }
 
@@ -433,6 +484,336 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
         EventDto result = queries.detail(owner, event.id());
         assertTrue(result.occupiedPlaces() >= ONE && result.occupiedPlaces() <= TWO);
         assertEquals(result.capacity() - result.occupiedPlaces(), result.availablePlaces());
+    }
+
+
+    @Test
+    void significantChangeReservesPlacesAndNotifiesOnlyOtherParticipants() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, THREE);
+        registrations.register(participant, event.id());
+        RegistrationDto initial = registration(participant);
+        EventDto changed = reschedule(owner, event);
+        RegistrationDto pending = registration(participant);
+        assertEquals(RegistrationStatusEnum.PENDING_RECONFIRMATION, pending.status());
+        assertEquals(Long.valueOf(changed.revision()), pending.reconfirmationRevision());
+        assertEquals(TWO, changed.occupiedPlaces());
+        assertEquals(ONE, changed.availablePlaces());
+        assertEquals(NO_RESULTS, inbox.list(owner, PAGE, SIZE).totalElements());
+        assertEquals(ONE_RESULT, inbox.list(participant, PAGE, SIZE).unreadCount());
+        NotificationDto notification = notification(participant);
+        assertEquals(NotificationTypeEnum.EVENT_CHANGED, notification.type());
+        assertEquals(event.startsAt(), notification.previousStartsAt());
+        assertEquals(changed.startsAt(), notification.startsAt());
+        assertEquals(REASON, notification.reason());
+        RegistrationDto reconfirmed = registrations.reconfirm(participant, event.id(), notification.eventRevision());
+        assertEquals(RegistrationStatusEnum.CONFIRMED, reconfirmed.status());
+        assertEquals(initial.id(), reconfirmed.id());
+        assertEquals(initial.registeredAt(), reconfirmed.registeredAt());
+        assertNull(reconfirmed.reconfirmationRevision());
+    }
+
+    @Test
+    void repeatedRescheduleInvalidatesOldReconfirmation() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, TWO);
+        registrations.register(participant, event.id());
+        EventDto first = reschedule(owner, event);
+        EventDto second = reschedule(owner, first);
+        expect(HttpStatus.CONFLICT, () -> registrations.reconfirm(participant, event.id(), first.revision()));
+        assertEquals(Long.valueOf(SECOND_REVISION), registration(participant).reconfirmationRevision());
+        assertEquals(TWO, inbox.list(participant, PAGE, SIZE).totalElements());
+        assertEquals(RegistrationStatusEnum.CONFIRMED, registrations.reconfirm(participant, event.id(), second.revision()).status());
+    }
+
+    @Test
+    void ordinaryEditDoesNotInvalidatePendingReconfirmation() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, TWO);
+        registrations.register(participant, event.id());
+        EventDto changed = reschedule(owner, event);
+        events.update(owner, event.id(), changed.revision(), request(ELCHE, ALTET, THREE, changed.startsAt()));
+        assertEquals(ONE_RESULT, inbox.list(participant, PAGE, SIZE).totalElements());
+        assertEquals(RegistrationStatusEnum.CONFIRMED, registrations.reconfirm(participant, event.id(), changed.revision()).status());
+    }
+
+    @Test
+    void cancellationOfPendingRegistrationReleasesPlace() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, TWO);
+        registrations.register(participant, event.id());
+        EventDto changed = reschedule(owner, event);
+        registrations.cancel(participant, event.id());
+        assertEquals(ONE, queries.detail(owner, event.id()).availablePlaces());
+        assertNull(registration(participant).reconfirmationRevision());
+        expect(HttpStatus.CONFLICT, () -> registrations.reconfirm(participant, event.id(), changed.revision()));
+    }
+
+    @Test
+    void cancellationNotifiesPendingParticipantsAndClearsReconfirmation() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, TWO);
+        registrations.register(participant, event.id());
+        EventDto changed = reschedule(owner, event);
+        events.cancel(owner, event.id(), new EventCancellationRequestDto(REASON));
+        assertEquals(TWO, inbox.list(participant, PAGE, SIZE).totalElements());
+        assertTrue(inbox.list(participant, PAGE, SIZE).content().stream().anyMatch(item -> item.type() == NotificationTypeEnum.EVENT_CANCELLED));
+        assertEquals(RegistrationStatusEnum.CANCELLED, registration(participant).status());
+        assertNull(registration(participant).reconfirmationRevision());
+        expect(HttpStatus.CONFLICT, () -> registrations.reconfirm(participant, event.id(), changed.revision()));
+    }
+
+    @Test
+    void pendingRegistrationExpiresAtEventStart() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, TWO);
+        registrations.register(participant, event.id());
+        EventDto changed = reschedule(owner, event);
+        assertEquals(ZERO, expiry.expireDue(changed.startsAt().minus(ONE, ChronoUnit.SECONDS)));
+        assertEquals(ONE, expiry.expireDue(changed.startsAt()));
+        assertEquals(RegistrationStatusEnum.CANCELLED, registration(participant).status());
+        assertEquals(RegistrationStatusEnum.CONFIRMED, registration(owner).status());
+    }
+
+    @Test
+    void inboxIsPrivateAndReadIsIdempotent() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, TWO);
+        registrations.register(participant, event.id());
+        reschedule(owner, event);
+        UUID notificationId = notification(participant).id();
+        expect(HttpStatus.NOT_FOUND, () -> inbox.markRead(owner, notificationId));
+        inbox.markRead(participant, notificationId);
+        Instant readAt = notification(participant).readAt();
+        inbox.markRead(participant, notificationId);
+        assertNotNull(readAt);
+        assertEquals(readAt, notification(participant).readAt());
+        assertEquals(NO_RESULTS, inbox.list(participant, PAGE, SIZE).unreadCount());
+    }
+
+    @Test
+    void notificationAndReconfirmationEndpointsAcceptRealCitizenJwt() throws Exception {
+        Session participant = register(AuthFixtureConstant.EMAIL);
+        UUID participantId = userId(participant);
+        UUID owner = citizen();
+        EventDto event = create(owner, TWO);
+        registrations.register(participantId, event.id());
+        EventDto changed = reschedule(owner, event);
+        mockMvc.perform(get(NOTIFICATIONS_PATH)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(NOTIFICATIONS_PATH).header(HttpHeaders.AUTHORIZATION, bearer(participant)))
+                .andExpect(status().isOk());
+        mockMvc.perform(put(NOTIFICATION_READ_PATH, notification(participantId).id())
+                .header(HttpHeaders.AUTHORIZATION, bearer(participant))).andExpect(status().isNoContent());
+        mockMvc.perform(post(RECONFIRM_PATH, event.id()).param(REVISION_PARAMETER, Long.toString(changed.revision()))
+                .header(HttpHeaders.AUTHORIZATION, bearer(participant))).andExpect(status().isOk());
+        assertEquals(RegistrationStatusEnum.CONFIRMED, registration(participantId).status());
+    }
+
+    @Test
+    void pushDeviceBindingAndUnbindingUseAuthenticatedSession() throws Exception {
+        Session participant = register(AuthFixtureConstant.EMAIL);
+        UUID participantId = userId(participant);
+        mockMvc.perform(put(DEVICE_PATH).contentType(MediaType.APPLICATION_JSON)
+                .content(DEVICE_BODY.formatted(INSTALLATION_ID))).andExpect(status().isUnauthorized());
+        mockMvc.perform(put(DEVICE_PATH).header(HttpHeaders.AUTHORIZATION, bearer(participant))
+                .contentType(MediaType.APPLICATION_JSON).content(DEVICE_BODY.formatted(INSTALLATION_ID)))
+                .andExpect(status().isNoContent());
+        assertEquals(INSTALLATION_ID, push.activeDevices(participantId, clock.instant()).getFirst().installationId());
+        mockMvc.perform(delete(DEVICE_PATH).header(HttpHeaders.AUTHORIZATION, bearer(participant)))
+                .andExpect(status().isNoContent());
+        assertTrue(push.activeDevices(participantId, clock.instant()).isEmpty());
+    }
+
+    @Test
+    void outboxClaimLeaseAndRetrySurviveProcessFailure() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, TWO);
+        registrations.register(participant, event.id());
+        reschedule(owner, event);
+        Instant now = clock.instant();
+        PushClaim initial = push.claim(now).orElseThrow();
+        assertTrue(push.claim(now).isEmpty());
+        Instant recoveredAt = now.plusSeconds(LEASE_EXPIRY_SECONDS);
+        PushClaim recovered = push.claim(recoveredAt).orElseThrow();
+        assertEquals(initial.notificationId(), recovered.notificationId());
+        push.complete(initial, recoveredAt);
+        push.retry(recovered, recoveredAt);
+        assertTrue(push.claim(recoveredAt).isEmpty());
+        Instant retriedAt = recoveredAt.plusSeconds(RETRY_EXPIRY_SECONDS);
+        PushClaim retried = push.claim(retriedAt).orElseThrow();
+        push.complete(retried, retriedAt);
+        assertTrue(push.claim(retriedAt.plusSeconds(RETRY_EXPIRY_SECONDS)).isEmpty());
+        assertEquals(ONE_RESULT, inbox.list(participant, PAGE, SIZE).totalElements());
+    }
+
+    @Test
+    void searchCombinesGeographySportDateTextAndAvailability() {
+        UUID owner = citizen();
+        Instant date = future();
+        EventDto matching = events.create(owner, new EventRequestDto(FOOTBALL, ELCHE, ALTET, ACCENTED_TITLE,
+                DESCRIPTION, MAPS_URL, TWO, date));
+        events.create(owner, request(ELCHE, CARRUS, TWO, date));
+        EventFilterDto filter = new EventFilterDto(ELCHE, ALTET, EventOrganizerTypeEnum.PRIVATE, PAGE, SIZE,
+                VALENCIAN_COMMUNITY, ALICANTE_PROVINCE, ALTET_POSTAL, FOOTBALL, SportCategoryEnum.TEAM_SPORTS,
+                date, date.plus(ONE, ChronoUnit.DAYS), true, TEXT_QUERY);
+        assertEquals(List.of(matching.id()), queries.list(owner, filter).events().stream().map(EventDto::id).toList());
+    }
+
+    @Test
+    void searchDoesNotTreatPercentAsWildcard() {
+        UUID owner = citizen();
+        create(owner, TWO);
+        assertEquals(NO_RESULTS, queries.list(owner, textFilter(WILDCARD_QUERY)).totalElements());
+    }
+
+    @Test
+    void searchUsesPendingPlacesWhenFilteringAvailability() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, TWO);
+        registrations.register(participant, event.id());
+        reschedule(owner, event);
+        EventFilterDto filter = new EventFilterDto(ELCHE, ALTET, null, PAGE, SIZE, null, null, null,
+                null, null, null, null, true, null);
+        assertEquals(NO_RESULTS, queries.list(owner, filter).totalElements());
+        registrations.cancel(participant, event.id());
+        assertEquals(ONE_RESULT, queries.list(owner, filter).totalElements());
+    }
+
+    @Test
+    void searchRejectsInvalidPostalCodeAndDateRange() {
+        UUID owner = citizen();
+        EventFilterDto invalidPostal = new EventFilterDto(null, null, null, PAGE, SIZE, null, null, INVALID_POSTAL,
+                null, null, null, null, null, null);
+        Instant date = future();
+        EventFilterDto invalidDate = new EventFilterDto(null, null, null, PAGE, SIZE, null, null, null,
+                null, null, date, date, null, null);
+        expect(HttpStatus.BAD_REQUEST, () -> queries.list(owner, invalidPostal));
+        expect(HttpStatus.BAD_REQUEST, () -> queries.list(owner, invalidDate));
+    }
+
+    @Test
+    void advancedMunicipalSearchDoesNotEscapeAssignedLocality() {
+        TownHallDto hall = halls.register(ELCHE);
+        UUID general = municipal(hall, MunicipalManagementScopeEnum.MUNICIPALITY, null);
+        UUID local = municipal(hall, MunicipalManagementScopeEnum.LOCALITY, ALTET);
+        EventDto own = create(general, TWO);
+        events.create(general, request(ELCHE, CARRUS, TWO, future()));
+        create(citizen(), TWO);
+        EventFilterDto filter = new EventFilterDto(null, null, null, PAGE, SIZE, VALENCIAN_COMMUNITY,
+                ALICANTE_PROVINCE, null, FOOTBALL, SportCategoryEnum.TEAM_SPORTS, null, null, true, TITLE);
+        assertEquals(List.of(own.id()), queries.list(local, filter).events().stream().map(EventDto::id).toList());
+        assertEquals(TWO, queries.list(general, filter).totalElements());
+        EventFilterDto outside = new EventFilterDto(null, null, null, PAGE, SIZE, null, OTHER_PROVINCE, null,
+                null, null, null, null, null, null);
+        assertEquals(NO_RESULTS, queries.list(local, outside).totalElements());
+    }
+
+    @Test
+    void concurrentReconfirmationAndRescheduleCannotAcceptOutdatedConditions() throws Exception {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, TWO);
+        registrations.register(participant, event.id());
+        EventDto first = reschedule(owner, event);
+        concurrent(List.of(() -> outcome(() -> registrations.reconfirm(participant, event.id(), first.revision())),
+                () -> outcome(() -> reschedule(owner, first))));
+        assertEquals(RegistrationStatusEnum.PENDING_RECONFIRMATION, registration(participant).status());
+        assertEquals(Long.valueOf(SECOND_REVISION), registration(participant).reconfirmationRevision());
+        assertEquals(TWO, queries.detail(owner, event.id()).occupiedPlaces());
+    }
+
+    @Test
+    void dispatcherUsesActiveDeviceAndCompletesDurableOutbox() throws Exception {
+        Session participant = register(AuthFixtureConstant.EMAIL);
+        UUID participantId = userId(participant);
+        mockMvc.perform(put(DEVICE_PATH).header(HttpHeaders.AUTHORIZATION, bearer(participant))
+                .contentType(MediaType.APPLICATION_JSON).content(DEVICE_BODY.formatted(INSTALLATION_ID)))
+                .andExpect(status().isNoContent());
+        UUID owner = citizen();
+        EventDto event = create(owner, TWO);
+        registrations.register(participantId, event.id());
+        reschedule(owner, event);
+        AtomicInteger deliveries = new AtomicInteger();
+        PushDeliveryService dispatcher = new PushDeliveryService(push, installationId -> {
+            assertEquals(INSTALLATION_ID, installationId);
+            deliveries.incrementAndGet();
+            return true;
+        }, clock);
+        dispatcher.dispatch();
+        dispatcher.dispatch();
+        assertEquals(ONE, deliveries.get());
+        assertEquals(ONE_RESULT, inbox.list(participantId, PAGE, SIZE).totalElements());
+    }
+
+    @Test
+    void advancedSearchParametersAreBoundOnAuthenticatedRestEndpoint() throws Exception {
+        Session session = register(AuthFixtureConstant.EMAIL);
+        UUID owner = userId(session);
+        events.create(owner, new EventRequestDto(FOOTBALL, ELCHE, ALTET, ACCENTED_TITLE,
+                DESCRIPTION, MAPS_URL, TWO, future()));
+        mockMvc.perform(get(EVENTS_PATH).header(HttpHeaders.AUTHORIZATION, bearer(session))
+                .param(TEXT_PARAM, TEXT_QUERY).param(SPORT_PARAM, Long.toString(FOOTBALL))
+                .param(AVAILABLE_PARAM, TRUE_TEXT)).andExpect(status().isOk())
+                .andExpect(jsonPath(TOTAL_ELEMENTS_JSON).value(ONE));
+    }
+
+    @Test
+    void eventRegistrationAndNotificationChangesRollbackTogether() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, TWO);
+        registrations.register(participant, event.id());
+        assertThrows(IllegalStateException.class, () -> transactions.executeWithoutResult(transaction -> {
+            reschedule(owner, event);
+            throw new IllegalStateException(ROLLBACK_MESSAGE);
+        }));
+        assertEquals(event.startsAt(), queries.detail(owner, event.id()).startsAt());
+        assertEquals(RegistrationStatusEnum.CONFIRMED, registration(participant).status());
+        assertEquals(NO_RESULTS, inbox.list(participant, PAGE, SIZE).totalElements());
+    }
+
+    @Test
+    void revokedSessionIsNotEligibleForPush() throws Exception {
+        Session participant = register(AuthFixtureConstant.EMAIL);
+        UUID participantId = userId(participant);
+        mockMvc.perform(put(DEVICE_PATH).header(HttpHeaders.AUTHORIZATION, bearer(participant))
+                .contentType(MediaType.APPLICATION_JSON).content(DEVICE_BODY.formatted(INSTALLATION_ID)))
+                .andExpect(status().isNoContent());
+        assertEquals(ONE, push.activeDevices(participantId, clock.instant()).size());
+        logout(participant.refreshToken()).andExpect(status().isNoContent());
+        assertTrue(push.activeDevices(participantId, clock.instant()).isEmpty());
+    }
+
+    private EventDto reschedule(UUID owner, EventDto event) {
+        EventRequestDto request = new EventRequestDto(event.sportId(), event.municipalityId(), event.localityId(),
+                event.title(), event.description(), event.mapsUrl(), event.capacity(),
+                event.startsAt().plus(CHANGE_HOURS, ChronoUnit.HOURS), REASON);
+        return events.update(owner, event.id(), event.revision(), request);
+    }
+
+    private RegistrationDto registration(UUID participant) {
+        return registrationQueries.own(participant, PAGE, SIZE).items().getFirst();
+    }
+
+    private NotificationDto notification(UUID participant) {
+        return inbox.list(participant, PAGE, SIZE).content().getFirst();
+    }
+
+    private String bearer(Session session) {
+        return AuthFixtureConstant.BEARER_PREFIX + session.accessToken();
+    }
+
+    private EventFilterDto textFilter(String text) {
+        return new EventFilterDto(null, null, null, PAGE, SIZE, null, null, null, null, null, null, null, null, text);
     }
 
     private UUID citizen() {

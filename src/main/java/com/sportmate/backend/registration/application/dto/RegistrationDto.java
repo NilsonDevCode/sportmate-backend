@@ -5,5 +5,5 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record RegistrationDto(UUID id, UUID eventId, UUID userId, RegistrationStatusEnum status,
-        Instant registeredAt, Instant updatedAt) {
+        Instant registeredAt, Instant updatedAt, Long reconfirmationRevision) {
 }

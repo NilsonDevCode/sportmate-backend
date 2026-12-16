@@ -13,6 +13,15 @@ public final class EventApiConstant {
     public static final String MUNICIPALITY_PARAM = "municipalityId";
     public static final String LOCALITY_PARAM = "localityId";
     public static final String ORGANIZER_PARAM = "organizerType";
+    public static final String COMMUNITY_PARAM = "communityId";
+    public static final String PROVINCE_PARAM = "provinceId";
+    public static final String POSTAL_PARAM = "postalCode";
+    public static final String SPORT_PARAM = "sportId";
+    public static final String CATEGORY_PARAM = "category";
+    public static final String FROM_PARAM = "from";
+    public static final String TO_PARAM = "to";
+    public static final String AVAILABLE_PARAM = "availableOnly";
+    public static final String TEXT_PARAM = "text";
     public static final String PAGE_PARAM = "page";
     public static final String SIZE_PARAM = "size";
     public static final String REVISION_PARAM = "revision";

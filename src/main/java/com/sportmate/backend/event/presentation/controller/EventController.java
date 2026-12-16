@@ -10,7 +10,9 @@ import com.sportmate.backend.event.application.service.EventCommandService;
 import com.sportmate.backend.event.application.service.EventQueryService;
 import com.sportmate.backend.event.domain.enumeration.EventOrganizerTypeEnum;
 import com.sportmate.backend.event.presentation.constant.EventApiConstant;
+import com.sportmate.backend.sport.domain.enumeration.SportCategoryEnum;
 import jakarta.validation.Valid;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -62,9 +64,19 @@ public class EventController {
             @RequestParam(name = EventApiConstant.MUNICIPALITY_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Long municipalityId,
             @RequestParam(name = EventApiConstant.LOCALITY_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Long localityId,
             @RequestParam(name = EventApiConstant.ORGANIZER_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) EventOrganizerTypeEnum organizerType,
+            @RequestParam(name = EventApiConstant.COMMUNITY_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Long communityId,
+            @RequestParam(name = EventApiConstant.PROVINCE_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Long provinceId,
+            @RequestParam(name = EventApiConstant.POSTAL_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) String postalCode,
+            @RequestParam(name = EventApiConstant.SPORT_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Long sportId,
+            @RequestParam(name = EventApiConstant.CATEGORY_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) SportCategoryEnum category,
+            @RequestParam(name = EventApiConstant.FROM_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Instant from,
+            @RequestParam(name = EventApiConstant.TO_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Instant to,
+            @RequestParam(name = EventApiConstant.AVAILABLE_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Boolean availableOnly,
+            @RequestParam(name = EventApiConstant.TEXT_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) String text,
             @RequestParam(name = EventApiConstant.PAGE_PARAM, defaultValue = EventConstant.DEFAULT_PAGE_TEXT) int page,
             @RequestParam(name = EventApiConstant.SIZE_PARAM, defaultValue = EventConstant.DEFAULT_SIZE_TEXT) int size) {
-        return response(queries.list(actor(principal), new EventFilterDto(municipalityId, localityId, organizerType, page, size)));
+        return response(queries.list(actor(principal), new EventFilterDto(municipalityId, localityId, organizerType, page, size,
+                communityId, provinceId, postalCode, sportId, category, from, to, availableOnly, text)));
     }
 
     @GetMapping(EventApiConstant.OWN_PATH)

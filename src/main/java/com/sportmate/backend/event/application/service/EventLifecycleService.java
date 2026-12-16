@@ -3,6 +3,7 @@ package com.sportmate.backend.event.application.service;
 import com.sportmate.backend.event.application.constant.EventConstant;
 import com.sportmate.backend.event.infrastructure.persistence.entity.EventEntity;
 import com.sportmate.backend.event.infrastructure.persistence.repository.EventLifecycleQueryConstant;
+import com.sportmate.backend.notification.application.service.EventNotificationService;
 import com.sportmate.backend.registration.application.service.EventCapacityService;
 import com.sportmate.backend.registration.infrastructure.persistence.repository.EventRegistrationRepository;
 import java.time.Clock;
@@ -23,14 +24,16 @@ public class EventLifecycleService {
     private final EventCapacityService capacity;
     private final EventRegistrationRepository registrations;
     private final Clock clock;
+    private final EventNotificationService notifications;
 
     public EventLifecycleService(JdbcTemplate jdbc, EventLockService locks, EventCapacityService capacity,
-            EventRegistrationRepository registrations, Clock clock) {
+            EventRegistrationRepository registrations, Clock clock, EventNotificationService notifications) {
         this.jdbc = jdbc;
         this.locks = locks;
         this.capacity = capacity;
         this.registrations = registrations;
         this.clock = clock;
+        this.notifications = notifications;
     }
 
     public void beforeCitizenDeletion(UUID userId) {
@@ -64,6 +67,6 @@ public class EventLifecycleService {
 
     private void cancelEvent(EventEntity event, String reason, Instant now) {
         event.cancel(reason, now);
-        capacity.cancelAll(event.getId(), now);
+        notifications.cancelled(event, reason, now);
     }
 }

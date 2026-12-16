@@ -6,6 +6,7 @@ import com.sportmate.backend.auth.presentation.constant.AuthApiConstant;
 import com.sportmate.backend.auth.presentation.constant.MunicipalAuthApiConstant;
 import com.sportmate.backend.event.presentation.constant.EventApiConstant;
 import com.sportmate.backend.geography.presentation.constant.GeographyApiConstant;
+import com.sportmate.backend.notification.presentation.constant.NotificationApiConstant;
 import com.sportmate.backend.registration.presentation.constant.RegistrationApiConstant;
 import com.sportmate.backend.sport.presentation.constant.SportApiConstant;
 import com.sportmate.backend.townhall.presentation.constant.TownHallApiConstant;
@@ -126,12 +127,16 @@ public class SecurityConfiguration {
                 .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
                 .requestMatchers(HttpMethod.PUT, EventApiConstant.DETAIL_ENDPOINT)
                 .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
-                .requestMatchers(HttpMethod.POST, RegistrationApiConstant.REGISTRATION_ENDPOINT)
+                .requestMatchers(HttpMethod.POST, RegistrationApiConstant.REGISTRATION_ENDPOINT, RegistrationApiConstant.RECONFIRM_ENDPOINT)
                 .hasAuthority(CITIZEN_AUTHORITY)
                 .requestMatchers(HttpMethod.DELETE, RegistrationApiConstant.OWN_REGISTRATION_ENDPOINT)
                 .hasAuthority(CITIZEN_AUTHORITY)
                 .requestMatchers(HttpMethod.GET, RegistrationApiConstant.OWN_LIST_ENDPOINT)
                 .hasAuthority(CITIZEN_AUTHORITY)
+                .requestMatchers(HttpMethod.GET, NotificationApiConstant.BASE_PATH).hasAuthority(CITIZEN_AUTHORITY)
+                .requestMatchers(HttpMethod.PUT, NotificationApiConstant.READ_PATH, NotificationApiConstant.DEVICE_PATH)
+                .hasAuthority(CITIZEN_AUTHORITY)
+                .requestMatchers(HttpMethod.DELETE, NotificationApiConstant.DEVICE_PATH).hasAuthority(CITIZEN_AUTHORITY)
                 .anyRequest().denyAll();
     }
 

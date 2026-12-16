@@ -9,6 +9,7 @@ import com.sportmate.backend.event.domain.enumeration.EventOrganizerTypeEnum;
 import com.sportmate.backend.event.domain.model.EventOrganizer;
 import com.sportmate.backend.event.infrastructure.persistence.entity.EventEntity;
 import com.sportmate.backend.event.infrastructure.persistence.repository.EventRepository;
+import com.sportmate.backend.notification.application.service.EventNotificationService;
 import com.sportmate.backend.registration.application.service.EventCapacityService;
 import com.sportmate.backend.registration.infrastructure.persistence.entity.EventRegistrationEntity;
 import com.sportmate.backend.registration.infrastructure.persistence.repository.EventRegistrationRepository;
@@ -33,10 +34,11 @@ public class EventCommandService {
     private final EventMapper mapper;
     private final Validator validator;
     private final Clock clock;
+    private final EventNotificationService notifications;
 
     public EventCommandService(EventAccessService access, EventLockService locks, EventValidationService validation,
             EventRepository events, EventRegistrationRepository registrations, EventCapacityService capacity,
-            EventMapper mapper, Validator validator, Clock clock) {
+            EventMapper mapper, Validator validator, Clock clock, EventNotificationService notifications) {
         this.access = access;
         this.locks = locks;
         this.validation = validation;
@@ -46,6 +48,7 @@ public class EventCommandService {
         this.mapper = mapper;
         this.validator = validator;
         this.clock = clock;
+        this.notifications = notifications;
     }
 
     @Transactional
@@ -72,7 +75,15 @@ public class EventCommandService {
         validation.validate(request, now);
         access.requireDestination(actorId, organizer, request.municipalityId(), request.localityId());
         requireValidChange(event, request);
+        boolean notify = event.hasSignificantChange(request) && capacity.hasOtherParticipants(eventId, event.getOrganizerUserId());
+        Instant previousStart = event.getStartsAt();
+        if (notify && (request.changeReason() == null || request.changeReason().isBlank())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, EventConstant.CHANGE_REASON_REQUIRED);
+        }
         event.update(request, now);
+        if (notify) {
+            notifications.changed(event, previousStart, request.changeReason().strip(), now);
+        }
         return mapper.toDto(event);
     }
 
@@ -87,17 +98,13 @@ public class EventCommandService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, EventConstant.INVALID_INPUT);
         }
         event.cancel(request.reason(), now);
-        capacity.cancelAll(eventId, now);
+        notifications.cancelled(event, event.getCancellationReason(), now);
         return mapper.toDto(event);
     }
 
     private void requireValidChange(EventEntity event, EventRequestDto request) {
         if (request.capacity() < capacity.occupied(event.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, EventConstant.CAPACITY_CONFLICT);
-        }
-        // F11 replaces this interim guard with atomic reconfirmation and notifications.
-        if (event.hasSignificantChange(request) && capacity.hasOtherParticipants(event.getId(), event.getOrganizerUserId())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, EventConstant.RECONFIRMATION_REQUIRED);
         }
     }
 
