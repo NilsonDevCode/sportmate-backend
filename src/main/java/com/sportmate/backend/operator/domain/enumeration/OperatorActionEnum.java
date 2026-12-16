@@ -1,0 +1,18 @@
+package com.sportmate.backend.operator.domain.enumeration;
+
+public enum OperatorActionEnum {
+    REGISTER_TOWN_HALL,
+    LIST_TOWN_HALLS,
+    RETIRE_TOWN_HALL,
+    CREATE_MUNICIPAL_ADMIN,
+    UPDATE_MUNICIPAL_ADMIN,
+    DISABLE_MUNICIPAL_ADMIN,
+    DELETE_MUNICIPAL_ADMIN,
+    RESET_MUNICIPAL_PASSWORD,
+    RESET_MUNICIPAL_MFA,
+    LIST_USERS,
+    DISABLE_USER,
+    REVOKE_SESSIONS,
+    VIEW_STATISTICS,
+    VIEW_AUDIT
+}

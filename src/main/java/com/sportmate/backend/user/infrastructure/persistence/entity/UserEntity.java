@@ -30,6 +30,8 @@ import java.util.UUID;
 )
 public class UserEntity {
 
+    private static final String INVALID_CITIZEN_TRANSITION = "Invalid citizen account transition";
+
     private static final boolean INITIAL_ACCOUNT_ENABLED = true;
 
     private static final UserRoleEnum DEFAULT_ROLE =
@@ -216,6 +218,15 @@ public class UserEntity {
 
     public void disableMunicipalAccount(Instant currentTime) {
         requireEnabledMunicipalAccount();
+        enabled = Boolean.FALSE;
+        updateTimestamp(currentTime);
+    }
+
+    /** Permanent administrative restriction; no reactivation operation exists. */
+    public void disableCitizenAccount(Instant currentTime) {
+        if (role != UserRoleEnum.CITIZEN || !enabled) {
+            throw new IllegalStateException(INVALID_CITIZEN_TRANSITION);
+        }
         enabled = Boolean.FALSE;
         updateTimestamp(currentTime);
     }
