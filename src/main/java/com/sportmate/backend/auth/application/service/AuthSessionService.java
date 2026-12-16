@@ -10,6 +10,7 @@ import com.sportmate.backend.auth.infrastructure.persistence.repository.RefreshT
 import com.sportmate.backend.auth.infrastructure.security.properties.RefreshTokenProperties;
 import com.sportmate.backend.auth.infrastructure.security.service.JwtTokenService;
 import com.sportmate.backend.auth.infrastructure.security.service.RefreshTokenService;
+import com.sportmate.backend.townhall.infrastructure.persistence.repository.TownHallMembershipRepository;
 import com.sportmate.backend.user.domain.enumeration.MunicipalAccessStateEnum;
 import com.sportmate.backend.user.domain.enumeration.UserRoleEnum;
 import com.sportmate.backend.user.infrastructure.persistence.entity.UserEntity;
@@ -36,6 +37,7 @@ public class AuthSessionService {
     private final JwtTokenService jwtTokenService;
     private final RefreshTokenProperties properties;
     private final Clock clock;
+    private final TownHallMembershipRepository memberships;
 
     public AuthSessionService(
             AuthCredentialService credentialService,
@@ -44,7 +46,8 @@ public class AuthSessionService {
             RefreshTokenService refreshTokenService,
             JwtTokenService jwtTokenService,
             RefreshTokenProperties properties,
-            Clock clock
+            Clock clock,
+            TownHallMembershipRepository memberships
     ) {
         this.credentialService = credentialService;
         this.userRepository = userRepository;
@@ -53,6 +56,7 @@ public class AuthSessionService {
         this.jwtTokenService = jwtTokenService;
         this.properties = properties;
         this.clock = clock;
+        this.memberships = memberships;
     }
 
     @Transactional
@@ -162,7 +166,8 @@ public class AuthSessionService {
             );
         }
         if (user.getRole() != issuedRole || (issuedRole == UserRoleEnum.MUNICIPAL_ADMIN
-                && user.getMunicipalAccessState() != MunicipalAccessStateEnum.READY)) {
+                && (user.getMunicipalAccessState() != MunicipalAccessStateEnum.READY
+                || memberships.findActiveByUserId(user.getId()).isEmpty()))) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN, AuthTokenConstant.INVALID_SESSION_MESSAGE
             );

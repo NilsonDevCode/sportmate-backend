@@ -5,6 +5,7 @@ import com.sportmate.backend.auth.infrastructure.security.service.ApiSecurityErr
 import com.sportmate.backend.auth.presentation.constant.AuthApiConstant;
 import com.sportmate.backend.auth.presentation.constant.MunicipalAuthApiConstant;
 import com.sportmate.backend.geography.presentation.constant.GeographyApiConstant;
+import com.sportmate.backend.townhall.presentation.constant.TownHallApiConstant;
 import com.sportmate.backend.user.domain.enumeration.UserRoleEnum;
 import com.sportmate.backend.user.infrastructure.persistence.repository.UserRepository;
 import com.sportmate.backend.user.presentation.constant.UserApiConstant;
@@ -103,6 +104,8 @@ public class SecurityConfiguration {
                         MunicipalAuthApiConstant.PASSWORD_ENDPOINT,
                         MunicipalAuthApiConstant.ENROLL_ENDPOINT,
                         MunicipalAuthApiConstant.VERIFY_ENDPOINT).permitAll()
+                .requestMatchers(HttpMethod.GET, TownHallApiConstant.ME_ENDPOINT)
+                .hasAuthority(MUNICIPAL_ADMIN_AUTHORITY)
                 .requestMatchers(HttpMethod.GET, UserApiConstant.ME_ENDPOINT)
                 .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
                 .requestMatchers(HttpMethod.POST,

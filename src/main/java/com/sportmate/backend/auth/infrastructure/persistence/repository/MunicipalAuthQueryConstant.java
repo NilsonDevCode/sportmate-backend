@@ -36,6 +36,11 @@ final class MunicipalAuthQueryConstant {
                 challenge_expires_at = NULL, credential_fingerprint = NULL, last_used_step = ?
             WHERE user_id = ?
             """;
+    static final String CLEAR_CHALLENGE = """
+            UPDATE municipal_authentication SET challenge_hash = NULL,
+                challenge_expires_at = NULL, credential_fingerprint = NULL
+            WHERE user_id = ?
+            """;
     static final String RESET = "DELETE FROM municipal_authentication WHERE user_id = ?";
 
     private MunicipalAuthQueryConstant() {

@@ -38,6 +38,7 @@ abstract class AuthIntegrationSupport {
                 AuthFixtureConstant.DATABASE_NAME_SQL, String.class));
         jdbcTemplate.update(AuthFixtureConstant.DELETE_ATTEMPTS_SQL);
         jdbcTemplate.update(AuthFixtureConstant.DELETE_USERS_SQL);
+        jdbcTemplate.update(AuthFixtureConstant.DELETE_TOWN_HALLS_SQL);
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
                 .apply(springSecurity()).build();
     }

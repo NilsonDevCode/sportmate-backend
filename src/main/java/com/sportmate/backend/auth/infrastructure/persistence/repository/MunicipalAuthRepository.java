@@ -45,6 +45,10 @@ public class MunicipalAuthRepository {
         jdbcTemplate.update(MunicipalAuthQueryConstant.CONSUME, step, userId);
     }
 
+    public void clearChallenge(UUID userId) {
+        jdbcTemplate.update(MunicipalAuthQueryConstant.CLEAR_CHALLENGE, userId);
+    }
+
     public void reset(UUID userId) {
         jdbcTemplate.update(MunicipalAuthQueryConstant.RESET, userId);
     }

@@ -206,6 +206,20 @@ public class UserEntity {
         }
     }
 
+    public void updateMunicipalIdentity(String email, String firstName, String lastName, Instant currentTime) {
+        requireEnabledMunicipalAccount();
+        this.email = email;
+        this.firstName = firstName;
+        this.lastName = lastName;
+        updateTimestamp(currentTime);
+    }
+
+    public void disableMunicipalAccount(Instant currentTime) {
+        requireEnabledMunicipalAccount();
+        enabled = Boolean.FALSE;
+        updateTimestamp(currentTime);
+    }
+
     public UUID getId() {
         return id;
     }

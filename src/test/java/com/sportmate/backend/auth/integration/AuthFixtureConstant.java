@@ -112,6 +112,7 @@ final class AuthFixtureConstant {
 
     static final String DELETE_ATTEMPTS_SQL = "DELETE FROM credential_attempts";
     static final String DELETE_USERS_SQL = "DELETE FROM users";
+    static final String DELETE_TOWN_HALLS_SQL = "DELETE FROM town_halls";
     static final String DATABASE_NAME_SQL = "SELECT current_database()";
     static final String TEST_DATABASE_NAME = "sportmate_test";
     static final String USER_HASH_SQL = "SELECT password_hash FROM users WHERE email = ?";

@@ -39,8 +39,11 @@ final class RefreshTokenQueryConstant {
             "AND EXISTS (SELECT account.id FROM UserEntity account " +
             "WHERE account.id = token.userId AND account.enabled = true " +
             "AND account.role = :" + ROLE_PARAMETER + " " +
-            "AND (account.municipalAccessState IS NULL OR account.municipalAccessState = :" +
-            READY_STATE_PARAMETER + "))";
+            "AND (account.municipalAccessState IS NULL OR (account.municipalAccessState = :" +
+            READY_STATE_PARAMETER + " AND EXISTS (SELECT membership.id " +
+            "FROM TownHallMembershipEntity membership, TownHallEntity hall " +
+            "WHERE membership.userId = account.id AND hall.id = membership.townHallId " +
+            "AND hall.active = true))))";
 
     private RefreshTokenQueryConstant() {
         // no-op

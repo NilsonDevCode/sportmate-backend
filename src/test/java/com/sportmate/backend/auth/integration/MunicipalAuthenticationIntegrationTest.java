@@ -2,6 +2,13 @@ package com.sportmate.backend.auth.integration;
 
 import com.sportmate.backend.auth.application.service.MunicipalCredentialAdministrationService;
 import com.sportmate.backend.configuration.TestcontainersConfiguration;
+import com.sportmate.backend.townhall.application.dto.MunicipalStaffProvisionDto;
+import com.sportmate.backend.townhall.application.dto.MunicipalStaffRequestDto;
+import com.sportmate.backend.townhall.application.service.MunicipalStaffAdministrationService;
+import com.sportmate.backend.townhall.application.service.TownHallRegistrationService;
+import com.sportmate.backend.townhall.domain.enumeration.MunicipalManagementScopeEnum;
+import com.sportmate.backend.townhall.infrastructure.persistence.entity.TownHallMembershipEntity;
+import com.sportmate.backend.townhall.infrastructure.persistence.repository.TownHallMembershipRepository;
 import com.sportmate.backend.user.infrastructure.persistence.entity.UserEntity;
 import com.sportmate.backend.user.infrastructure.persistence.repository.UserRepository;
 import java.time.Instant;
@@ -21,9 +28,11 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.server.ResponseStatusException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -78,6 +87,22 @@ class MunicipalAuthenticationIntegrationTest extends AuthIntegrationSupport {
     private static final String RESET_HTTP_PATH = BASE + "/mfa/reset";
     private static final String EMPTY_BODY = "{}";
     private static final int NO_MFA_RECORDS = 0;
+    private static final String CONTEXT_PATH = "/api/v1/town-halls/me";
+    private static final String CREATE_STAFF_HTTP_PATH = "/api/v1/town-halls/staff";
+    private static final String CONTEXT_HALL_JSON = "$.townHall.id";
+    private static final String CONTEXT_MUNICIPALITY_JSON = "$.townHall.municipalityId";
+    private static final String CONTEXT_SCOPE_JSON = "$.managementScope";
+    private static final String CONTEXT_LOCALITY_JSON = "$.assignedLocalityId";
+    private static final String CONTEXT_FIRST_LOCALITY_JSON = "$.localities[0].id";
+    private static final String CONTEXT_SECOND_LOCALITY_JSON = "$.localities[1]";
+    private static final String GENERAL_SCOPE = "MUNICIPALITY";
+    private static final String LOCAL_SCOPE = "LOCALITY";
+    private static final long CARRUS_ID = 3065000800L;
+    private static final String RETIRE_HALL_SQL = "UPDATE town_halls SET active = FALSE WHERE id = ?";
+    private static final String DELETE_MEMBERSHIP_SQL = "DELETE FROM town_hall_memberships WHERE user_id = ?";
+    private final TownHallRegistrationService townHalls;
+    private final TownHallMembershipRepository memberships;
+    private final MunicipalStaffAdministrationService staffAdministration;
     private final MunicipalCredentialAdministrationService administration;
     private final UserRepository repository;
     private final PasswordEncoder passwordEncoder;
@@ -85,9 +110,13 @@ class MunicipalAuthenticationIntegrationTest extends AuthIntegrationSupport {
     @Autowired
     MunicipalAuthenticationIntegrationTest(WebApplicationContext context, JdbcTemplate jdbcTemplate,
             UserRepository repository, PasswordEncoder passwordEncoder,
-            MunicipalCredentialAdministrationService administration) {
+            MunicipalCredentialAdministrationService administration, TownHallRegistrationService townHalls,
+            TownHallMembershipRepository memberships, MunicipalStaffAdministrationService staffAdministration) {
         super(context, jdbcTemplate);
         this.administration = administration;
+        this.townHalls = townHalls;
+        this.memberships = memberships;
+        this.staffAdministration = staffAdministration;
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
     }
@@ -323,6 +352,114 @@ class MunicipalAuthenticationIntegrationTest extends AuthIntegrationSupport {
         profile(municipal.accessToken()).andExpect(status().isOk());
     }
 
+    @Test
+    void provisionedStaffCompletesRealLoginAndReceivesAssignedScope() throws Exception {
+        UUID hallId = townHalls.register(AuthFixtureConstant.ELCHE_ID).id();
+        MunicipalStaffProvisionDto created = staffAdministration.create(hallId, new MunicipalStaffRequestDto(EMAIL,
+                AuthFixtureConstant.FIRST_NAME, AuthFixtureConstant.LAST_NAME,
+                MunicipalManagementScopeEnum.LOCALITY, AuthFixtureConstant.ELCHE_ALTET_ID));
+        String challenge = replacePassword(loginRequiringPasswordChange(created.temporaryPassword()));
+        Session session = complete(new PendingEnrollment(challenge, enroll(challenge)));
+        ownContext(session).andExpect(status().isOk())
+                .andExpect(jsonPath(CONTEXT_HALL_JSON).value(hallId.toString()))
+                .andExpect(jsonPath(CONTEXT_SCOPE_JSON).value(LOCAL_SCOPE))
+                .andExpect(jsonPath(CONTEXT_LOCALITY_JSON).value(AuthFixtureConstant.ELCHE_ALTET_ID));
+    }
+
+    @Test
+    void municipalAccountWithoutMembershipCannotStartLogin() throws Exception {
+        provisionWithoutMembership();
+        municipalLogin(AuthFixtureConstant.PASSWORD).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void removedMembershipInvalidatesPendingChallenge() throws Exception {
+        PendingEnrollment pending = prepareEnrollment();
+        jdbcTemplate.update(DELETE_MEMBERSHIP_SQL, municipalUserId());
+        verify(pending.challenge(), MunicipalTotpFixture.currentCode(pending.uri()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void retiredHallInvalidatesAccessAndRefreshEvenWithoutExplicitRevocation() throws Exception {
+        Session previous = complete(prepareEnrollment());
+        UUID hallId = memberships.findByUserId(municipalUserId()).orElseThrow().getTownHallId();
+        jdbcTemplate.update(RETIRE_HALL_SQL, hallId);
+        profile(previous.accessToken()).andExpect(status().isUnauthorized());
+        refresh(previous.refreshToken()).andExpect(status().isForbidden());
+        municipalLogin(AuthFixtureConstant.NEW_PASSWORD).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void generalAdministratorReceivesWholeMunicipalCatalogue() throws Exception {
+        Session session = complete(prepareEnrollment());
+        UUID hallId = memberships.findByUserId(municipalUserId()).orElseThrow().getTownHallId();
+        ownContext(session).andExpect(status().isOk())
+                .andExpect(jsonPath(CONTEXT_HALL_JSON).value(hallId.toString()))
+                .andExpect(jsonPath(CONTEXT_MUNICIPALITY_JSON).value(AuthFixtureConstant.ELCHE_ID))
+                .andExpect(jsonPath(CONTEXT_SCOPE_JSON).value(GENERAL_SCOPE))
+                .andExpect(jsonPath(CONTEXT_SECOND_LOCALITY_JSON).exists());
+    }
+
+    @Test
+    void localAdministratorReceivesOnlyAssignedLocality() throws Exception {
+        UUID hallId = provision(MunicipalManagementScopeEnum.LOCALITY, AuthFixtureConstant.ELCHE_ALTET_ID);
+        String challenge = replacePassword(initialLogin());
+        Session session = complete(new PendingEnrollment(challenge, enroll(challenge)));
+        ownContext(session).andExpect(status().isOk())
+                .andExpect(jsonPath(CONTEXT_HALL_JSON).value(hallId.toString()))
+                .andExpect(jsonPath(CONTEXT_SCOPE_JSON).value(LOCAL_SCOPE))
+                .andExpect(jsonPath(CONTEXT_LOCALITY_JSON).value(AuthFixtureConstant.ELCHE_ALTET_ID))
+                .andExpect(jsonPath(CONTEXT_FIRST_LOCALITY_JSON).value(AuthFixtureConstant.ELCHE_ALTET_ID))
+                .andExpect(jsonPath(CONTEXT_SECOND_LOCALITY_JSON).doesNotExist());
+    }
+
+    @Test
+    void municipalContextIsNotAvailableToAnonymousOrCitizen() throws Exception {
+        mockMvc.perform(get(CONTEXT_PATH)).andExpect(status().isUnauthorized());
+        ownContext(register(AuthFixtureConstant.EMAIL)).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void staffUpdateRevokesSessionsAndPreservesMfa() throws Exception {
+        Session previous = complete(prepareEnrollment());
+        UUID userId = municipalUserId();
+        UUID hallId = memberships.findByUserId(userId).orElseThrow().getTownHallId();
+        String oldChallenge = readyLogin();
+        staffAdministration.update(hallId, userId, new MunicipalStaffRequestDto(EMAIL,
+                AuthFixtureConstant.UPDATED_FIRST_NAME, AuthFixtureConstant.LAST_NAME,
+                MunicipalManagementScopeEnum.LOCALITY, CARRUS_ID));
+        assertSessionRevoked(previous);
+        verify(oldChallenge, INITIAL_CODE).andExpect(status().isUnauthorized());
+        assertEquals(READY, state());
+        assertEquals(CARRUS_ID, memberships.findByUserId(userId).orElseThrow().getLocalityId().longValue());
+        readyLogin();
+    }
+
+    @Test
+    void staffCreationIsNotExposedToMunicipalClient() throws Exception {
+        Session session = complete(prepareEnrollment());
+        postAuthenticated(CREATE_STAFF_HTTP_PATH, session.accessToken(), EMPTY_BODY)
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void retirementRemovesMunicipalAccountsAndRevokesTheirSessions() throws Exception {
+        Session session = complete(prepareEnrollment());
+        UUID userId = municipalUserId();
+        UUID hallId = memberships.findByUserId(userId).orElseThrow().getTownHallId();
+        staffAdministration.retireTownHall(hallId);
+        assertTrue(repository.findById(userId).isEmpty());
+        assertTrue(memberships.findByUserId(userId).isEmpty());
+        assertSessionRevoked(session);
+        assertFalse(townHalls.getDetails(hallId).active());
+    }
+
+    private ResultActions ownContext(Session session) throws Exception {
+        return mockMvc.perform(get(CONTEXT_PATH).header(HttpHeaders.AUTHORIZATION,
+                AuthFixtureConstant.BEARER_PREFIX + session.accessToken()));
+    }
+
     private void assertResetRejected(UUID accountId, HttpStatus expectedStatus) {
         ResponseStatusException passwordFailure = assertThrows(ResponseStatusException.class,
                 () -> administration.resetPassword(accountId));
@@ -357,7 +494,19 @@ class MunicipalAuthenticationIntegrationTest extends AuthIntegrationSupport {
     }
 
     private void provision() {
-        repository.saveAndFlush(UserEntity.createMunicipal(EMAIL,
+        provision(MunicipalManagementScopeEnum.MUNICIPALITY, null);
+    }
+
+    private UUID provision(MunicipalManagementScopeEnum scope, Long localityId) {
+        UserEntity user = provisionWithoutMembership();
+        UUID hallId = townHalls.register(AuthFixtureConstant.ELCHE_ID).id();
+        memberships.saveAndFlush(new TownHallMembershipEntity(user.getId(), hallId,
+                AuthFixtureConstant.ELCHE_ID, scope, localityId, Instant.now()));
+        return hallId;
+    }
+
+    private UserEntity provisionWithoutMembership() {
+        return repository.saveAndFlush(UserEntity.createMunicipal(EMAIL,
                 passwordEncoder.encode(AuthFixtureConstant.PASSWORD), AuthFixtureConstant.FIRST_NAME,
                 AuthFixtureConstant.LAST_NAME, Instant.now()));
     }
