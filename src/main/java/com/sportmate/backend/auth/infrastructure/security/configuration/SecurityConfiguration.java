@@ -4,7 +4,9 @@ import com.sportmate.backend.auth.infrastructure.security.constant.JwtSecurityCo
 import com.sportmate.backend.auth.infrastructure.security.service.ApiSecurityErrorHandler;
 import com.sportmate.backend.auth.presentation.constant.AuthApiConstant;
 import com.sportmate.backend.auth.presentation.constant.MunicipalAuthApiConstant;
+import com.sportmate.backend.event.presentation.constant.EventApiConstant;
 import com.sportmate.backend.geography.presentation.constant.GeographyApiConstant;
+import com.sportmate.backend.registration.presentation.constant.RegistrationApiConstant;
 import com.sportmate.backend.sport.presentation.constant.SportApiConstant;
 import com.sportmate.backend.townhall.presentation.constant.TownHallApiConstant;
 import com.sportmate.backend.user.domain.enumeration.UserRoleEnum;
@@ -116,6 +118,19 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.PATCH, UserApiConstant.ME_ENDPOINT)
                 .hasAuthority(CITIZEN_AUTHORITY)
                 .requestMatchers(HttpMethod.POST, UserApiConstant.DELETION_ENDPOINT)
+                .hasAuthority(CITIZEN_AUTHORITY)
+                .requestMatchers(HttpMethod.GET, EventApiConstant.BASE_PATH, EventApiConstant.OWN_ENDPOINT,
+                        EventApiConstant.DETAIL_ENDPOINT, RegistrationApiConstant.PARTICIPANTS_ENDPOINT)
+                .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
+                .requestMatchers(HttpMethod.POST, EventApiConstant.BASE_PATH, EventApiConstant.CANCEL_ENDPOINT)
+                .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
+                .requestMatchers(HttpMethod.PUT, EventApiConstant.DETAIL_ENDPOINT)
+                .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
+                .requestMatchers(HttpMethod.POST, RegistrationApiConstant.REGISTRATION_ENDPOINT)
+                .hasAuthority(CITIZEN_AUTHORITY)
+                .requestMatchers(HttpMethod.DELETE, RegistrationApiConstant.OWN_REGISTRATION_ENDPOINT)
+                .hasAuthority(CITIZEN_AUTHORITY)
+                .requestMatchers(HttpMethod.GET, RegistrationApiConstant.OWN_LIST_ENDPOINT)
                 .hasAuthority(CITIZEN_AUTHORITY)
                 .anyRequest().denyAll();
     }

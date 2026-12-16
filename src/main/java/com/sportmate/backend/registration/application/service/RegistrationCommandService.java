@@ -1,0 +1,80 @@
+package com.sportmate.backend.registration.application.service;
+
+import com.sportmate.backend.event.application.service.EventAccessService;
+import com.sportmate.backend.event.application.service.EventLockService;
+import com.sportmate.backend.event.infrastructure.persistence.entity.EventEntity;
+import com.sportmate.backend.registration.application.constant.RegistrationConstant;
+import com.sportmate.backend.registration.application.dto.RegistrationDto;
+import com.sportmate.backend.registration.application.mapper.RegistrationMapper;
+import com.sportmate.backend.registration.infrastructure.persistence.entity.EventRegistrationEntity;
+import com.sportmate.backend.registration.infrastructure.persistence.repository.EventRegistrationRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class RegistrationCommandService {
+
+    private final EventAccessService access;
+    private final EventLockService locks;
+    private final EventRegistrationRepository registrations;
+    private final EventCapacityService capacity;
+    private final RegistrationMapper mapper;
+    private final Clock clock;
+
+    public RegistrationCommandService(EventAccessService access, EventLockService locks,
+            EventRegistrationRepository registrations, EventCapacityService capacity, RegistrationMapper mapper, Clock clock) {
+        this.access = access;
+        this.locks = locks;
+        this.registrations = registrations;
+        this.capacity = capacity;
+        this.mapper = mapper;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public RegistrationDto register(UUID actorId, UUID eventId) {
+        access.lockCitizen(actorId);
+        EventEntity event = locks.lock(eventId);
+        Instant now = clock.instant();
+        locks.requireOpen(event, now);
+        EventRegistrationEntity existing = registrations.findByEventIdAndUserId(eventId, actorId).orElse(null);
+        if (existing != null && capacity.occupies(existing)) {
+            throw conflict(RegistrationConstant.DUPLICATE);
+        }
+        if (capacity.occupied(eventId) >= event.getCapacity()) {
+            throw conflict(RegistrationConstant.FULL);
+        }
+        return mapper.toDto(confirm(eventId, actorId, existing, now));
+    }
+
+    @Transactional
+    public void cancel(UUID actorId, UUID eventId) {
+        access.lockCitizen(actorId);
+        EventEntity event = locks.lock(eventId);
+        Instant now = clock.instant();
+        locks.requireOpen(event, now);
+        if (actorId.equals(event.getOrganizerUserId())) {
+            throw conflict(RegistrationConstant.ORGANIZER_CANNOT_LEAVE);
+        }
+        EventRegistrationEntity registration = registrations.findByEventIdAndUserId(eventId, actorId)
+                .filter(capacity::occupies).orElseThrow(() -> conflict(RegistrationConstant.NOT_REGISTERED));
+        registration.cancel(now);
+    }
+
+    private EventRegistrationEntity confirm(UUID eventId, UUID actorId, EventRegistrationEntity existing, Instant now) {
+        if (existing == null) {
+            return registrations.saveAndFlush(new EventRegistrationEntity(eventId, actorId, now));
+        }
+        existing.confirm(now);
+        return existing;
+    }
+
+    private ResponseStatusException conflict(String reason) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, reason);
+    }
+}

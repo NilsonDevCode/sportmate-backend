@@ -1,0 +1,13 @@
+package com.sportmate.backend.registration.application.constant;
+
+public final class RegistrationConstant {
+
+    public static final String FULL = "Event has no available places";
+    public static final String DUPLICATE = "User is already registered";
+    public static final String NOT_REGISTERED = "User has no active registration";
+    public static final String ORGANIZER_CANNOT_LEAVE = "Organizer must cancel the event instead";
+
+    private RegistrationConstant() {
+        // no-op
+    }
+}

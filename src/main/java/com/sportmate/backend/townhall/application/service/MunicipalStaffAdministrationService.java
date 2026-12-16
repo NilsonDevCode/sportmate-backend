@@ -4,6 +4,7 @@ import com.sportmate.backend.auth.application.constant.AuthCredentialConstant;
 import com.sportmate.backend.auth.application.service.AuthSessionService;
 import com.sportmate.backend.auth.infrastructure.persistence.repository.MunicipalAuthRepository;
 import com.sportmate.backend.auth.infrastructure.security.service.TemporaryPasswordService;
+import com.sportmate.backend.event.application.service.EventLifecycleService;
 import com.sportmate.backend.townhall.application.constant.TownHallAdministrationConstant;
 import com.sportmate.backend.townhall.application.dto.MunicipalStaffDto;
 import com.sportmate.backend.townhall.application.dto.MunicipalStaffProvisionDto;
@@ -43,12 +44,13 @@ public class MunicipalStaffAdministrationService {
     private final AuthSessionService sessions;
     private final MunicipalAuthRepository authentication;
     private final Clock clock;
+    private final EventLifecycleService events;
 
     public MunicipalStaffAdministrationService(TownHallAccountLockService locks,
             MunicipalTerritoryService territory, TownHallMembershipRepository memberships,
             UserRepository users, PasswordEncoder passwordEncoder, TemporaryPasswordService passwords,
             MunicipalStaffMapper mapper, Validator validator, AuthSessionService sessions,
-            MunicipalAuthRepository authentication, Clock clock) {
+            MunicipalAuthRepository authentication, Clock clock, EventLifecycleService events) {
         this.locks = locks;
         this.territory = territory;
         this.memberships = memberships;
@@ -60,6 +62,7 @@ public class MunicipalStaffAdministrationService {
         this.sessions = sessions;
         this.authentication = authentication;
         this.clock = clock;
+        this.events = events;
     }
 
     @Transactional
@@ -116,6 +119,7 @@ public class MunicipalStaffAdministrationService {
         TownHallEntity hall = locks.lockActiveHall(hallId);
         memberships.findAllByTownHallIdOrderByUserId(hallId).forEach(membership ->
                 deleteStaff(locks.lockStaff(hallId, membership.getUserId())));
+        events.beforeTownHallRetirement(hallId);
         hall.retire(clock.instant());
     }
 
@@ -181,7 +185,7 @@ public class MunicipalStaffAdministrationService {
     }
 
     private void deleteStaff(UserEntity user) {
-        // The F9 event model must retain institution ownership and anonymize staff references.
+        // Municipal events belong to the institution, not the worker.
         users.delete(user);
         users.flush();
     }

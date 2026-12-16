@@ -1,6 +1,7 @@
 package com.sportmate.backend.user.application.service;
 
 import com.sportmate.backend.auth.application.exception.CredentialAttemptException;
+import com.sportmate.backend.event.application.service.EventLifecycleService;
 import com.sportmate.backend.user.application.constant.UserAccountConstant;
 import com.sportmate.backend.user.application.dto.DeleteAccountRequestDto;
 import com.sportmate.backend.user.domain.enumeration.UserRoleEnum;
@@ -12,19 +13,22 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Deletes a citizen account and its dependent sessions in the F5 schema. */
+/** Cancels future activity and deletes a citizen account and its sessions. */
 @Service
 public class UserAccountDeletionService {
 
     private final UserAccountSecurityService accountSecurityService;
     private final UserRepository repository;
+    private final EventLifecycleService events;
 
     public UserAccountDeletionService(
             UserAccountSecurityService accountSecurityService,
-            UserRepository repository
+            UserRepository repository,
+            EventLifecycleService events
     ) {
         this.accountSecurityService = accountSecurityService;
         this.repository = repository;
+        this.events = events;
     }
 
     @Transactional(noRollbackFor = CredentialAttemptException.class)
@@ -33,6 +37,7 @@ public class UserAccountDeletionService {
         requireCitizen(user);
         accountSecurityService.verifyCurrentPassword(user, request.currentPassword());
 
+        events.beforeCitizenDeletion(userId);
         repository.delete(user);
         repository.flush();
     }

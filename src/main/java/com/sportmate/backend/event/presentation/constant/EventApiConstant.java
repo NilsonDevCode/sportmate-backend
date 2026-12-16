@@ -1,0 +1,24 @@
+package com.sportmate.backend.event.presentation.constant;
+
+public final class EventApiConstant {
+
+    public static final String BASE_PATH = "/api/v1/events";
+    public static final String EVENT_ID = "eventId";
+    public static final String DETAIL_PATH = "/{eventId}";
+    public static final String OWN_PATH = "/mine";
+    public static final String CANCEL_PATH = DETAIL_PATH + "/cancellation";
+    public static final String DETAIL_ENDPOINT = BASE_PATH + DETAIL_PATH;
+    public static final String OWN_ENDPOINT = BASE_PATH + OWN_PATH;
+    public static final String CANCEL_ENDPOINT = BASE_PATH + CANCEL_PATH;
+    public static final String MUNICIPALITY_PARAM = "municipalityId";
+    public static final String LOCALITY_PARAM = "localityId";
+    public static final String ORGANIZER_PARAM = "organizerType";
+    public static final String PAGE_PARAM = "page";
+    public static final String SIZE_PARAM = "size";
+    public static final String REVISION_PARAM = "revision";
+    public static final boolean OPTIONAL_PARAMETER = false;
+
+    private EventApiConstant() {
+        // no-op
+    }
+}

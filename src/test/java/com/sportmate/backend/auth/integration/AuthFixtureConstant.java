@@ -111,6 +111,7 @@ final class AuthFixtureConstant {
     static final long SESSION_SECONDS = 2_592_000L;
 
     static final String DELETE_ATTEMPTS_SQL = "DELETE FROM credential_attempts";
+    static final String DELETE_EVENTS_SQL = "DELETE FROM events";
     static final String DELETE_USERS_SQL = "DELETE FROM users";
     static final String DELETE_TOWN_HALLS_SQL = "DELETE FROM town_halls";
     static final String DATABASE_NAME_SQL = "SELECT current_database()";

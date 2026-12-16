@@ -37,6 +37,7 @@ abstract class AuthIntegrationSupport {
         assertEquals(AuthFixtureConstant.TEST_DATABASE_NAME, jdbcTemplate.queryForObject(
                 AuthFixtureConstant.DATABASE_NAME_SQL, String.class));
         jdbcTemplate.update(AuthFixtureConstant.DELETE_ATTEMPTS_SQL);
+        jdbcTemplate.update(AuthFixtureConstant.DELETE_EVENTS_SQL);
         jdbcTemplate.update(AuthFixtureConstant.DELETE_USERS_SQL);
         jdbcTemplate.update(AuthFixtureConstant.DELETE_TOWN_HALLS_SQL);
         mockMvc = MockMvcBuilders.webAppContextSetup(context)

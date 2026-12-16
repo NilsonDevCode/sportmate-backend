@@ -13,6 +13,7 @@ import com.sportmate.backend.townhall.infrastructure.persistence.repository.Town
 import com.sportmate.backend.user.infrastructure.persistence.entity.UserEntity;
 import com.sportmate.backend.user.infrastructure.persistence.repository.UserRepository;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -102,6 +103,22 @@ class MunicipalAuthenticationIntegrationTest extends AuthIntegrationSupport {
     private static final long CARRUS_ID = 3065000800L;
     private static final String RETIRE_HALL_SQL = "UPDATE town_halls SET active = FALSE WHERE id = ?";
     private static final String DELETE_MEMBERSHIP_SQL = "DELETE FROM town_hall_memberships WHERE user_id = ?";
+    private static final String EVENTS_PATH = "/api/v1/events";
+    private static final String EVENT_PATH_SEPARATOR = "/";
+    private static final int EVENT_CAPACITY = 10;
+    private static final long FOOTBALL_ID = 1L;
+    private static final String EVENT_REGISTRATION_SUFFIX = "/registrations";
+    private static final String EVENT_ID_JSON = "$.id";
+    private static final String EVENT_HALL_JSON = "$.townHallId";
+    private static final String EVENT_OCCUPIED_JSON = "$.occupiedPlaces";
+    private static final String EVENT_TYPE_JSON = "$.organizerType";
+    private static final String EVENT_MUNICIPAL_TYPE = "MUNICIPAL";
+    private static final long FUTURE_EVENT_DAYS = 5L;
+    private static final String EVENT_BODY = """
+            {"sportId":%d,"municipalityId":%d,"localityId":%d,"title":"Futbol",
+             "description":"Actividad municipal","mapsUrl":"https://maps.app.goo.gl/example",
+             "capacity":%d,"startsAt":"%s"}
+            """;
     private final TownHallRegistrationService townHalls;
     private final TownHallMembershipRepository memberships;
     private final MunicipalStaffAdministrationService staffAdministration;
@@ -512,6 +529,43 @@ class MunicipalAuthenticationIntegrationTest extends AuthIntegrationSupport {
     private String loginRequiringEnrollment() throws Exception {
         return readString(municipalLogin(AuthFixtureConstant.NEW_PASSWORD).andExpect(status().isOk())
                 .andExpect(jsonPath(STATE_JSON).value(ENROLL_REQUIRED)).andReturn(), CHALLENGE_JSON);
+    }
+
+    @Test
+    void municipalJwtCanCreateEventsButCannotRegisterAsCitizen() throws Exception {
+        Session session = complete(prepareEnrollment());
+        MvcResult result = postAuthenticated(EVENTS_PATH, session.accessToken(), eventBody(CARRUS_ID))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath(EVENT_TYPE_JSON).value(EVENT_MUNICIPAL_TYPE))
+                .andExpect(jsonPath(EVENT_HALL_JSON).isString())
+                .andExpect(jsonPath(EVENT_OCCUPIED_JSON).value(NO_SESSIONS)).andReturn();
+        String eventId = readString(result, EVENT_ID_JSON);
+        postAuthenticated(EVENTS_PATH + EVENT_PATH_SEPARATOR + eventId + EVENT_REGISTRATION_SUFFIX, session.accessToken(), EMPTY_BODY)
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void localMunicipalJwtCannotCreateEventOutsideAssignedLocality() throws Exception {
+        provision(MunicipalManagementScopeEnum.LOCALITY, AuthFixtureConstant.ELCHE_ALTET_ID);
+        String challenge = replacePassword(initialLogin());
+        Session session = complete(new PendingEnrollment(challenge, enroll(challenge)));
+        postAuthenticated(EVENTS_PATH, session.accessToken(), eventBody(CARRUS_ID))
+                .andExpect(status().isForbidden());
+        postAuthenticated(EVENTS_PATH, session.accessToken(), eventBody(AuthFixtureConstant.ELCHE_ALTET_ID))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void municipalChallengeCannotAccessEventEndpoints() throws Exception {
+        provision();
+        String challenge = initialLogin();
+        mockMvc.perform(get(EVENTS_PATH).header(HttpHeaders.AUTHORIZATION, AuthFixtureConstant.BEARER_PREFIX + challenge))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private String eventBody(long localityId) {
+        return EVENT_BODY.formatted(FOOTBALL_ID, AuthFixtureConstant.ELCHE_ID, localityId, EVENT_CAPACITY,
+                Instant.now().plus(FUTURE_EVENT_DAYS, ChronoUnit.DAYS));
     }
 
     private void provision() {

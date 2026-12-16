@@ -1,0 +1,89 @@
+package com.sportmate.backend.event.presentation.controller;
+
+import com.sportmate.backend.event.application.constant.EventConstant;
+import com.sportmate.backend.event.application.dto.EventCancellationRequestDto;
+import com.sportmate.backend.event.application.dto.EventDto;
+import com.sportmate.backend.event.application.dto.EventFilterDto;
+import com.sportmate.backend.event.application.dto.EventPageDto;
+import com.sportmate.backend.event.application.dto.EventRequestDto;
+import com.sportmate.backend.event.application.service.EventCommandService;
+import com.sportmate.backend.event.application.service.EventQueryService;
+import com.sportmate.backend.event.domain.enumeration.EventOrganizerTypeEnum;
+import com.sportmate.backend.event.presentation.constant.EventApiConstant;
+import jakarta.validation.Valid;
+import java.util.UUID;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping(EventApiConstant.BASE_PATH)
+public class EventController {
+
+    private final EventCommandService commands;
+    private final EventQueryService queries;
+
+    public EventController(EventCommandService commands, EventQueryService queries) {
+        this.commands = commands;
+        this.queries = queries;
+    }
+
+    @PostMapping
+    public ResponseEntity<EventDto> create(@AuthenticationPrincipal Jwt principal, @Valid @RequestBody EventRequestDto request) {
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
+                .body(commands.create(actor(principal), request));
+    }
+
+    @PutMapping(EventApiConstant.DETAIL_PATH)
+    public ResponseEntity<EventDto> update(@AuthenticationPrincipal Jwt principal,
+            @PathVariable(EventApiConstant.EVENT_ID) UUID eventId, @RequestParam(EventApiConstant.REVISION_PARAM) long revision,
+            @Valid @RequestBody EventRequestDto request) {
+        return response(commands.update(actor(principal), eventId, revision, request));
+    }
+
+    @PostMapping(EventApiConstant.CANCEL_PATH)
+    public ResponseEntity<EventDto> cancel(@AuthenticationPrincipal Jwt principal,
+            @PathVariable(EventApiConstant.EVENT_ID) UUID eventId, @Valid @RequestBody EventCancellationRequestDto request) {
+        return response(commands.cancel(actor(principal), eventId, request));
+    }
+
+    @GetMapping
+    public ResponseEntity<EventPageDto> list(@AuthenticationPrincipal Jwt principal,
+            @RequestParam(name = EventApiConstant.MUNICIPALITY_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Long municipalityId,
+            @RequestParam(name = EventApiConstant.LOCALITY_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Long localityId,
+            @RequestParam(name = EventApiConstant.ORGANIZER_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) EventOrganizerTypeEnum organizerType,
+            @RequestParam(name = EventApiConstant.PAGE_PARAM, defaultValue = EventConstant.DEFAULT_PAGE_TEXT) int page,
+            @RequestParam(name = EventApiConstant.SIZE_PARAM, defaultValue = EventConstant.DEFAULT_SIZE_TEXT) int size) {
+        return response(queries.list(actor(principal), new EventFilterDto(municipalityId, localityId, organizerType, page, size)));
+    }
+
+    @GetMapping(EventApiConstant.OWN_PATH)
+    public ResponseEntity<EventPageDto> mine(@AuthenticationPrincipal Jwt principal,
+            @RequestParam(name = EventApiConstant.PAGE_PARAM, defaultValue = EventConstant.DEFAULT_PAGE_TEXT) int page,
+            @RequestParam(name = EventApiConstant.SIZE_PARAM, defaultValue = EventConstant.DEFAULT_SIZE_TEXT) int size) {
+        return response(queries.listOwn(actor(principal), page, size));
+    }
+
+    @GetMapping(EventApiConstant.DETAIL_PATH)
+    public ResponseEntity<EventDto> detail(@AuthenticationPrincipal Jwt principal, @PathVariable(EventApiConstant.EVENT_ID) UUID eventId) {
+        return response(queries.detail(actor(principal), eventId));
+    }
+
+    private UUID actor(Jwt principal) {
+        return UUID.fromString(principal.getSubject());
+    }
+
+    private <T> ResponseEntity<T> response(T dto) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(dto);
+    }
+}
