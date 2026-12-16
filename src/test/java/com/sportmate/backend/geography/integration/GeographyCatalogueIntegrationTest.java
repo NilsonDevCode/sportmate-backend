@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -16,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * Verifies geographical catalogue migrations and database integrity.
  */
 @SpringBootTest
+@ActiveProfiles(TestcontainersConfiguration.TEST_PROFILE)
 @Import(TestcontainersConfiguration.class)
 class GeographyCatalogueIntegrationTest {
 
