@@ -2,6 +2,7 @@ package com.sportmate.backend.auth.integration;
 
 import com.sportmate.backend.auth.application.service.MunicipalCredentialAdministrationService;
 import com.sportmate.backend.configuration.TestcontainersConfiguration;
+import com.sportmate.backend.sport.constant.SportFixtureConstant;
 import com.sportmate.backend.townhall.application.dto.MunicipalStaffProvisionDto;
 import com.sportmate.backend.townhall.application.dto.MunicipalStaffRequestDto;
 import com.sportmate.backend.townhall.application.service.MunicipalStaffAdministrationService;
@@ -27,6 +28,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.server.ResponseStatusException;
 
+import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -453,6 +455,25 @@ class MunicipalAuthenticationIntegrationTest extends AuthIntegrationSupport {
         assertTrue(memberships.findByUserId(userId).isEmpty());
         assertSessionRevoked(session);
         assertFalse(townHalls.getDetails(hallId).active());
+    }
+
+    @Test
+    void municipalCatalogueRequiresCompletedMfa() throws Exception {
+        PendingEnrollment pending = prepareEnrollment();
+        mockMvc.perform(get(SportFixtureConstant.CATALOGUE_PATH).header(HttpHeaders.AUTHORIZATION,
+                AuthFixtureConstant.BEARER_PREFIX + pending.challenge())).andExpect(status().isUnauthorized());
+        Session municipal = complete(pending);
+        mockMvc.perform(get(SportFixtureConstant.CATALOGUE_PATH).header(HttpHeaders.AUTHORIZATION,
+                AuthFixtureConstant.BEARER_PREFIX + municipal.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(SportFixtureConstant.ROOT_JSON, hasSize(SportFixtureConstant.SPORT_COUNT)));
+    }
+
+    @Test
+    void municipalAdministratorCannotCreateSports() throws Exception {
+        Session municipal = complete(prepareEnrollment());
+        postAuthenticated(SportFixtureConstant.CATALOGUE_PATH, municipal.accessToken(), EMPTY_BODY)
+                .andExpect(status().isForbidden());
     }
 
     private ResultActions ownContext(Session session) throws Exception {
