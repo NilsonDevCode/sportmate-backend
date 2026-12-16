@@ -10,6 +10,7 @@ import com.sportmate.backend.auth.infrastructure.persistence.repository.RefreshT
 import com.sportmate.backend.auth.infrastructure.security.properties.RefreshTokenProperties;
 import com.sportmate.backend.auth.infrastructure.security.service.JwtTokenService;
 import com.sportmate.backend.auth.infrastructure.security.service.RefreshTokenService;
+import com.sportmate.backend.user.domain.enumeration.MunicipalAccessStateEnum;
 import com.sportmate.backend.user.domain.enumeration.UserRoleEnum;
 import com.sportmate.backend.user.infrastructure.persistence.entity.UserEntity;
 import com.sportmate.backend.user.infrastructure.persistence.repository.UserRepository;
@@ -24,7 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Manages citizen authentication sessions and refresh token rotation. */
+/** Manages authentication sessions and refresh token rotation. */
 @Service
 public class AuthSessionService {
 
@@ -104,6 +105,13 @@ public class AuthSessionService {
         return issueTokens(user, UUID.randomUUID(), now, now.plus(properties.duration()));
     }
 
+    /** Internal entry point; caller must have verified MFA and hold the account lock. */
+    AuthTokenResponseDto startVerifiedMunicipalSession(UserEntity user) {
+        requireSessionEligible(user, UserRoleEnum.MUNICIPAL_ADMIN);
+        Instant now = currentTime();
+        return issueTokens(user, UUID.randomUUID(), now, now.plus(properties.duration()));
+    }
+
     private UserEntity lockTokenOwner(String hash) {
         UUID userId = tokenRepository.findUserIdByTokenHash(hash)
                 .orElseThrow(this::invalidRefreshToken);
@@ -130,7 +138,7 @@ public class AuthSessionService {
             tokenRepository.revokeSession(user.getId(), token.getSessionId(), now);
             throw new RefreshTokenReuseException();
         }
-        requireCitizen(user);
+        requireSessionEligible(user, token.getIssuedRole());
     }
 
     private void requireCitizen(UserEntity user) {
@@ -147,11 +155,25 @@ public class AuthSessionService {
         }
     }
 
+    private void requireSessionEligible(UserEntity user, UserRoleEnum issuedRole) {
+        if (!user.isEnabled()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED, AuthTokenConstant.INVALID_SESSION_MESSAGE
+            );
+        }
+        if (user.getRole() != issuedRole || (issuedRole == UserRoleEnum.MUNICIPAL_ADMIN
+                && user.getMunicipalAccessState() != MunicipalAccessStateEnum.READY)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN, AuthTokenConstant.INVALID_SESSION_MESSAGE
+            );
+        }
+    }
+
     private AuthTokenResponseDto issueTokens(
             UserEntity user, UUID sessionId, Instant now, Instant sessionExpiresAt
     ) {
         String refreshToken = refreshTokenService.generate();
-        persistToken(user.getId(), sessionId, refreshToken, now, sessionExpiresAt);
+        persistToken(user, sessionId, refreshToken, now, sessionExpiresAt);
         Jwt accessToken = jwtTokenService.issue(
                 user.getId(), user.getRole(), sessionId, now, sessionExpiresAt
         );
@@ -162,11 +184,12 @@ public class AuthSessionService {
     }
 
     private void persistToken(
-            UUID userId, UUID sessionId, String refreshToken,
+            UserEntity user, UUID sessionId, String refreshToken,
             Instant now, Instant sessionExpiresAt
     ) {
         tokenRepository.saveAndFlush(new RefreshTokenEntity(
-                sessionId, userId, refreshTokenService.hash(refreshToken), now, sessionExpiresAt
+                sessionId, user.getId(), user.getRole(),
+                refreshTokenService.hash(refreshToken), now, sessionExpiresAt
         ));
     }
 

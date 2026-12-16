@@ -2,6 +2,7 @@ package com.sportmate.backend.user.infrastructure.persistence.entity;
 
 import com.sportmate.backend.geography.constant.GeographySearchConstant;
 import com.sportmate.backend.shared.constant.PersistenceConstant;
+import com.sportmate.backend.user.domain.enumeration.MunicipalAccessStateEnum;
 import com.sportmate.backend.user.domain.enumeration.UserRoleEnum;
 import com.sportmate.backend.user.infrastructure.persistence.constant.UserSchemaConstant;
 import jakarta.persistence.Column;
@@ -33,6 +34,9 @@ public class UserEntity {
 
     private static final UserRoleEnum DEFAULT_ROLE =
             UserRoleEnum.CITIZEN;
+
+    private static final String INVALID_MUNICIPAL_TRANSITION =
+            "Invalid municipal access state transition";
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -74,6 +78,14 @@ public class UserEntity {
             length = UserSchemaConstant.ROLE_LENGTH
     )
     private UserRoleEnum role;
+
+    @Enumerated(EnumType.STRING)
+    @Column(
+            name = UserSchemaConstant.MUNICIPAL_ACCESS_STATE_COLUMN,
+            nullable = PersistenceConstant.NULLABLE,
+            length = UserSchemaConstant.MUNICIPAL_ACCESS_STATE_LENGTH
+    )
+    private MunicipalAccessStateEnum municipalAccessState;
 
     @Column(
             name = UserSchemaConstant.MUNICIPALITY_ID_COLUMN,
@@ -142,6 +154,58 @@ public class UserEntity {
         );
     }
 
+    /** Used by the future local provisioning workflow, never by public registration. */
+    public static UserEntity createMunicipal(
+            String email, String passwordHash, String firstName, String lastName, Instant currentTime
+    ) {
+        UserEntity user = new UserEntity(email, passwordHash, firstName, lastName,
+                null, null, null, currentTime);
+        user.role = UserRoleEnum.MUNICIPAL_ADMIN;
+        user.municipalAccessState = MunicipalAccessStateEnum.PASSWORD_CHANGE_REQUIRED;
+        return user;
+    }
+
+    public void completeMunicipalPasswordChange(String passwordHash, Instant currentTime) {
+        requireMunicipalState(MunicipalAccessStateEnum.PASSWORD_CHANGE_REQUIRED);
+        changePasswordHash(passwordHash, currentTime);
+        municipalAccessState = MunicipalAccessStateEnum.MFA_ENROLLMENT_REQUIRED;
+    }
+
+    public void completeMunicipalMfaEnrollment(Instant currentTime) {
+        requireMunicipalState(MunicipalAccessStateEnum.MFA_ENROLLMENT_REQUIRED);
+        municipalAccessState = MunicipalAccessStateEnum.READY;
+        updateTimestamp(currentTime);
+    }
+
+    /** Restarts onboarding after an authorized local password reset. */
+    public void resetMunicipalPassword(String passwordHash, Instant currentTime) {
+        requireEnabledMunicipalAccount();
+        changePasswordHash(passwordHash, currentTime);
+        municipalAccessState = MunicipalAccessStateEnum.PASSWORD_CHANGE_REQUIRED;
+    }
+
+    /** Requires a new authenticator without bypassing a pending password change. */
+    public void resetMunicipalMfa(Instant currentTime) {
+        requireEnabledMunicipalAccount();
+        if (municipalAccessState != MunicipalAccessStateEnum.PASSWORD_CHANGE_REQUIRED) {
+            municipalAccessState = MunicipalAccessStateEnum.MFA_ENROLLMENT_REQUIRED;
+        }
+        updateTimestamp(currentTime);
+    }
+
+    private void requireEnabledMunicipalAccount() {
+        if (!enabled || role != UserRoleEnum.MUNICIPAL_ADMIN || municipalAccessState == null) {
+            throw new IllegalStateException(INVALID_MUNICIPAL_TRANSITION);
+        }
+    }
+
+    private void requireMunicipalState(MunicipalAccessStateEnum expected) {
+        requireEnabledMunicipalAccount();
+        if (municipalAccessState != expected) {
+            throw new IllegalStateException(INVALID_MUNICIPAL_TRANSITION);
+        }
+    }
+
     public UUID getId() {
         return id;
     }
@@ -164,6 +228,10 @@ public class UserEntity {
 
     public UserRoleEnum getRole() {
         return role;
+    }
+
+    public MunicipalAccessStateEnum getMunicipalAccessState() {
+        return municipalAccessState;
     }
 
     public Long getMunicipalityId() {

@@ -3,6 +3,7 @@ package com.sportmate.backend.auth.infrastructure.security.service;
 import com.sportmate.backend.auth.application.constant.AuthTokenConstant;
 import com.sportmate.backend.auth.infrastructure.persistence.repository.RefreshTokenRepository;
 import com.sportmate.backend.auth.infrastructure.security.constant.JwtSecurityConstant;
+import com.sportmate.backend.user.domain.enumeration.MunicipalAccessStateEnum;
 import com.sportmate.backend.user.domain.enumeration.UserRoleEnum;
 import java.time.Clock;
 import java.util.UUID;
@@ -33,7 +34,8 @@ public class JwtSessionValidator implements OAuth2TokenValidator<Jwt> {
 
     @Override
     public OAuth2TokenValidatorResult validate(Jwt token) {
-        if (!UserRoleEnum.CITIZEN.name().equals(token.getClaims().get(JwtSecurityConstant.ROLE_CLAIM))) {
+        UserRoleEnum role = parseRole(token.getClaims().get(JwtSecurityConstant.ROLE_CLAIM));
+        if (role == null) {
             return invalidSession();
         }
         UUID userId = parseUuid(token.getClaims().get(JwtClaimNames.SUB));
@@ -41,8 +43,20 @@ public class JwtSessionValidator implements OAuth2TokenValidator<Jwt> {
         if (userId == null || sessionId == null) {
             return invalidSession();
         }
-        return repository.countActiveSession(userId, sessionId, UserRoleEnum.CITIZEN, clock.instant())
+        return repository.countActiveSession(userId, sessionId, role,
+                MunicipalAccessStateEnum.READY, clock.instant())
                 > NO_MATCHES ? OAuth2TokenValidatorResult.success() : invalidSession();
+    }
+
+    private UserRoleEnum parseRole(Object claim) {
+        if (!(claim instanceof String value)) {
+            return null;
+        }
+        try {
+            return UserRoleEnum.valueOf(value);
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
     }
 
     private UUID parseUuid(Object claim) {

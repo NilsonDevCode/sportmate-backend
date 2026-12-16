@@ -1,6 +1,7 @@
 package com.sportmate.backend.auth.infrastructure.persistence.repository;
 
 import com.sportmate.backend.auth.infrastructure.persistence.entity.RefreshTokenEntity;
+import com.sportmate.backend.user.domain.enumeration.MunicipalAccessStateEnum;
 import com.sportmate.backend.user.domain.enumeration.UserRoleEnum;
 import java.time.Instant;
 import java.util.Optional;
@@ -40,6 +41,7 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshTokenEntity
             @Param(RefreshTokenQueryConstant.USER_ID_PARAMETER) UUID userId,
             @Param(RefreshTokenQueryConstant.SESSION_ID_PARAMETER) UUID sessionId,
             @Param(RefreshTokenQueryConstant.ROLE_PARAMETER) UserRoleEnum role,
+            @Param(RefreshTokenQueryConstant.READY_STATE_PARAMETER) MunicipalAccessStateEnum readyState,
             @Param(RefreshTokenQueryConstant.CURRENT_TIME_PARAMETER) Instant currentTime
     );
 }

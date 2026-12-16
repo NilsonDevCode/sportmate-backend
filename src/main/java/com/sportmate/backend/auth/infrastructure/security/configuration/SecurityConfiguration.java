@@ -3,8 +3,11 @@ package com.sportmate.backend.auth.infrastructure.security.configuration;
 import com.sportmate.backend.auth.infrastructure.security.constant.JwtSecurityConstant;
 import com.sportmate.backend.auth.infrastructure.security.service.ApiSecurityErrorHandler;
 import com.sportmate.backend.auth.presentation.constant.AuthApiConstant;
+import com.sportmate.backend.auth.presentation.constant.MunicipalAuthApiConstant;
 import com.sportmate.backend.geography.presentation.constant.GeographyApiConstant;
+import com.sportmate.backend.user.domain.enumeration.UserRoleEnum;
 import com.sportmate.backend.user.infrastructure.persistence.repository.UserRepository;
+import com.sportmate.backend.user.presentation.constant.UserApiConstant;
 import jakarta.servlet.DispatcherType;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
@@ -15,6 +18,7 @@ import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -36,10 +40,22 @@ public class SecurityConfiguration {
     private static final String USER_NOT_FOUND_MESSAGE =
             "User not found";
 
-    private static final String ALL_SUBPATHS = "/**";
+    private static final String CITIZEN_AUTHORITY =
+            JwtSecurityConstant.ROLE_PREFIX + UserRoleEnum.CITIZEN.name();
 
-    private static final String GEOGRAPHY_ENDPOINTS =
-            GeographyApiConstant.BASE_PATH + ALL_SUBPATHS;
+    private static final String MUNICIPAL_ADMIN_AUTHORITY =
+            JwtSecurityConstant.ROLE_PREFIX + UserRoleEnum.MUNICIPAL_ADMIN.name();
+
+    private static final String[] PUBLIC_GEOGRAPHY_ENDPOINTS = {
+            GeographyApiConstant.BASE_PATH + GeographyApiConstant.COUNTRIES_PATH,
+            GeographyApiConstant.BASE_PATH + GeographyApiConstant.COMMUNITIES_PATH,
+            GeographyApiConstant.BASE_PATH + GeographyApiConstant.COMMUNITY_PROVINCES_PATH,
+            GeographyApiConstant.BASE_PATH + GeographyApiConstant.PROVINCE_MUNICIPALITIES_PATH,
+            GeographyApiConstant.BASE_PATH + GeographyApiConstant.MUNICIPALITY_LOCALITIES_PATH,
+            GeographyApiConstant.BASE_PATH + GeographyApiConstant.MUNICIPALITY_POSTAL_CODES_PATH,
+            GeographyApiConstant.BASE_PATH + GeographyApiConstant.LOCALITY_POSTAL_CODES_PATH,
+            GeographyApiConstant.BASE_PATH + GeographyApiConstant.SEARCH_PATH
+    };
 
     @Bean
     public SecurityFilterChain securityFilterChain(
@@ -57,21 +73,7 @@ public class SecurityConfiguration {
                                 SessionCreationPolicy.STATELESS
                         )
                 )
-                .authorizeHttpRequests(authorize -> authorize
-                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                GEOGRAPHY_ENDPOINTS
-                        ).permitAll()
-                        .requestMatchers(
-                                HttpMethod.POST,
-                                AuthApiConstant.REGISTER_ENDPOINT,
-                                AuthApiConstant.LOGIN_ENDPOINT,
-                                AuthApiConstant.REFRESH_ENDPOINT,
-                                AuthApiConstant.LOGOUT_ENDPOINT
-                        ).permitAll()
-                        .anyRequest().authenticated()
-                )
+                .authorizeHttpRequests(this::configureAuthorization)
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(errorHandler)
                         .accessDeniedHandler(errorHandler)
@@ -85,6 +87,33 @@ public class SecurityConfiguration {
                 );
 
         return http.build();
+    }
+
+    private void configureAuthorization(
+            AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry authorize
+    ) {
+        authorize.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.GET, PUBLIC_GEOGRAPHY_ENDPOINTS).permitAll()
+                .requestMatchers(HttpMethod.POST,
+                        AuthApiConstant.REGISTER_ENDPOINT,
+                        AuthApiConstant.LOGIN_ENDPOINT,
+                        AuthApiConstant.REFRESH_ENDPOINT,
+                        AuthApiConstant.LOGOUT_ENDPOINT,
+                        MunicipalAuthApiConstant.LOGIN_ENDPOINT,
+                        MunicipalAuthApiConstant.PASSWORD_ENDPOINT,
+                        MunicipalAuthApiConstant.ENROLL_ENDPOINT,
+                        MunicipalAuthApiConstant.VERIFY_ENDPOINT).permitAll()
+                .requestMatchers(HttpMethod.GET, UserApiConstant.ME_ENDPOINT)
+                .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
+                .requestMatchers(HttpMethod.POST,
+                        AuthApiConstant.LOGOUT_ALL_ENDPOINT,
+                        UserApiConstant.CHANGE_PASSWORD_ENDPOINT)
+                .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
+                .requestMatchers(HttpMethod.PATCH, UserApiConstant.ME_ENDPOINT)
+                .hasAuthority(CITIZEN_AUTHORITY)
+                .requestMatchers(HttpMethod.POST, UserApiConstant.DELETION_ENDPOINT)
+                .hasAuthority(CITIZEN_AUTHORITY)
+                .anyRequest().denyAll();
     }
 
     @Bean

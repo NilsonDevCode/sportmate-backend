@@ -9,6 +9,7 @@ final class RefreshTokenQueryConstant {
     static final String REVOKED_AT_PARAMETER = "revokedAt";
     static final String CURRENT_TIME_PARAMETER = "currentTime";
     static final String ROLE_PARAMETER = "role";
+    static final String READY_STATE_PARAMETER = "readyState";
 
     static final String FIND_USER_ID_BY_TOKEN_HASH =
             "SELECT token.userId " +
@@ -34,9 +35,12 @@ final class RefreshTokenQueryConstant {
             "AND token.sessionId = :" + SESSION_ID_PARAMETER + " " +
             "AND token.consumedAt IS NULL AND token.revokedAt IS NULL " +
             "AND token.expiresAt > :" + CURRENT_TIME_PARAMETER + " " +
+            "AND token.issuedRole = :" + ROLE_PARAMETER + " " +
             "AND EXISTS (SELECT account.id FROM UserEntity account " +
             "WHERE account.id = token.userId AND account.enabled = true " +
-            "AND account.role = :" + ROLE_PARAMETER + ")";
+            "AND account.role = :" + ROLE_PARAMETER + " " +
+            "AND (account.municipalAccessState IS NULL OR account.municipalAccessState = :" +
+            READY_STATE_PARAMETER + "))";
 
     private RefreshTokenQueryConstant() {
         // no-op

@@ -131,7 +131,10 @@ final class AuthFixtureConstant {
                 expires_at = CURRENT_TIMESTAMP - INTERVAL '1 day' WHERE user_id = ?
             """;
     static final String DISABLE_USER_SQL = "UPDATE users SET enabled = false WHERE email = ?";
-    static final String MUNICIPAL_ROLE_SQL = "UPDATE users SET role = 'MUNICIPAL_ADMIN' WHERE email = ?";
+    static final String MUNICIPAL_ROLE_SQL = """
+            UPDATE users SET role = 'MUNICIPAL_ADMIN',
+                municipal_access_state = 'PASSWORD_CHANGE_REQUIRED' WHERE email = ?
+            """;
 
     private AuthFixtureConstant() {
         // no-op
