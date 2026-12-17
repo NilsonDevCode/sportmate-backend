@@ -5,7 +5,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 ![Google Cloud](https://img.shields.io/badge/Google_Cloud-4285F4?logo=googlecloud&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-279_passed-brightgreen)
+![Tests](https://img.shields.io/badge)
 ![Deployment](https://img.shields.io/badge/Deployment-Operational-brightgreen)
 
 <p align="center">
