@@ -56,6 +56,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.context.WebApplicationContext;
@@ -1168,6 +1171,111 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
         push.complete(claim, clock.instant());
         assertTrue(push.claim(clock.instant().plusSeconds(RETRY_EXPIRY_SECONDS)).isEmpty());
         assertEquals(NO_RESULTS, inbox.list(participant, PAGE, SIZE).totalElements());
+    }
+
+    private static final String HISTORY_HTTP_PATH = EVENTS_PATH + "/history";
+    private static final String HISTORY_DETAIL_HTTP_PATH = EVENTS_PATH + "/{eventId}";
+    private static final String HISTORY_BULK_HTTP_PATH = HISTORY_HTTP_PATH + "/bulk-delete";
+    private static final String HISTORY_CLEAR_HTTP_PATH = HISTORY_HTTP_PATH + "/clear";
+    private static final String HISTORY_BULK_BODY = "{\"eventIds\":[\"%s\",\"%s\"]}";
+    private static final String HISTORY_CLEAR_BODY = "{\"scope\":\"ALL\"}";
+    private static final String MUNICIPAL_HISTORY_AUTHORITY = "ROLE_MUNICIPAL_ADMIN";
+    private static final String UNSUPPORTED_HISTORY_AUTHORITY = "ROLE_UNSUPPORTED";
+
+    @Test
+    void f18HttpMunicipalHistoryDeletionAndClear() throws Exception {
+        TownHallDto hall = halls.register(ELCHE);
+        UUID general = municipal(hall, MunicipalManagementScopeEnum.MUNICIPALITY, null);
+        EventDto single = create(general, TWO);
+        EventDto first = create(general, TWO);
+        EventDto second = create(general, TWO);
+        EventDto finished = create(general, TWO);
+        EventDto active = create(general, TWO);
+        for (EventDto event : List.of(single, first, second)) {
+            events.cancel(general, event.id(), new EventCancellationRequestDto(REASON));
+        }
+        jdbcTemplate.update(FINISH_EVENT, finished.id());
+        mockMvc.perform(get(HISTORY_HTTP_PATH).with(historyMunicipal(general)))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete(HISTORY_DETAIL_HTTP_PATH, single.id()).with(historyMunicipal(general)))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post(HISTORY_BULK_HTTP_PATH).with(historyMunicipal(general))
+                .contentType(MediaType.APPLICATION_JSON).content(HISTORY_BULK_BODY.formatted(first.id(), second.id())))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post(HISTORY_CLEAR_HTTP_PATH).with(historyMunicipal(general))
+                .contentType(MediaType.APPLICATION_JSON).content(HISTORY_CLEAR_BODY))
+                .andExpect(status().isNoContent());
+        for (EventDto event : List.of(single, first, second, finished)) {
+            expect(HttpStatus.NOT_FOUND, () -> queries.detail(general, event.id()));
+            assertEquals(ONE_RESULT, jdbcTemplate.queryForObject(DELETION_AUDIT_COUNT, Long.class, event.id()));
+        }
+        mockMvc.perform(delete(HISTORY_DETAIL_HTTP_PATH, active.id()).with(historyMunicipal(general)))
+                .andExpect(status().isConflict());
+        assertEquals(EventStatusEnum.PUBLISHED, queries.detail(general, active.id()).status());
+    }
+
+    @Test
+    void f18HttpMunicipalHistoryRespectsTerritory() throws Exception {
+        TownHallDto hall = halls.register(ELCHE);
+        TownHallDto other = halls.register(ALICANTE);
+        UUID general = municipal(hall, MunicipalManagementScopeEnum.MUNICIPALITY, null);
+        UUID local = municipal(hall, MunicipalManagementScopeEnum.LOCALITY, ALTET);
+        UUID stranger = municipal(other, MunicipalManagementScopeEnum.MUNICIPALITY, null);
+        EventDto own = create(general, TWO);
+        EventDto outside = events.create(general, request(ELCHE, CARRUS, TWO, future()));
+        for (EventDto event : List.of(own, outside)) {
+            events.cancel(general, event.id(), new EventCancellationRequestDto(REASON));
+        }
+        mockMvc.perform(delete(HISTORY_DETAIL_HTTP_PATH, outside.id()).with(historyMunicipal(local)))
+                .andExpect(status().isForbidden()).andExpect(result -> assertNotNull(result.getHandler()));
+        mockMvc.perform(delete(HISTORY_DETAIL_HTTP_PATH, own.id()).with(historyMunicipal(stranger)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(HISTORY_BULK_HTTP_PATH).with(historyMunicipal(local))
+                .contentType(MediaType.APPLICATION_JSON).content(HISTORY_BULK_BODY.formatted(own.id(), outside.id())))
+                .andExpect(status().isForbidden());
+        assertEquals(EventStatusEnum.CANCELLED, queries.detail(general, own.id()).status());
+        mockMvc.perform(post(HISTORY_CLEAR_HTTP_PATH).with(historyMunicipal(local))
+                .contentType(MediaType.APPLICATION_JSON).content(HISTORY_CLEAR_BODY))
+                .andExpect(status().isNoContent());
+        expect(HttpStatus.NOT_FOUND, () -> queries.detail(general, own.id()));
+        assertEquals(EventStatusEnum.CANCELLED, queries.detail(general, outside.id()).status());
+    }
+
+    @Test
+    void f18HttpCitizenHistoryAcceptsRealJwtAndRejectsForeignEvent() throws Exception {
+        Session session = register(AuthFixtureConstant.EMAIL);
+        UUID owner = userId(session);
+        UUID other = citizen();
+        EventDto own = create(owner, TWO);
+        EventDto foreign = create(other, TWO);
+        events.cancel(owner, own.id(), new EventCancellationRequestDto(REASON));
+        events.cancel(other, foreign.id(), new EventCancellationRequestDto(REASON));
+        mockMvc.perform(delete(HISTORY_DETAIL_HTTP_PATH, foreign.id())
+                .header(HttpHeaders.AUTHORIZATION, bearer(session))).andExpect(status().isForbidden());
+        mockMvc.perform(delete(HISTORY_DETAIL_HTTP_PATH, own.id())
+                .header(HttpHeaders.AUTHORIZATION, bearer(session))).andExpect(status().isNoContent());
+        expect(HttpStatus.NOT_FOUND, () -> queries.detail(owner, own.id()));
+        assertEquals(EventStatusEnum.CANCELLED, queries.detail(other, foreign.id()).status());
+    }
+
+    @Test
+    void f18HttpHistoryRejectsAnonymousAndUnsupportedRole() throws Exception {
+        UUID id = UUID.randomUUID();
+        mockMvc.perform(get(HISTORY_HTTP_PATH)).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete(HISTORY_DETAIL_HTTP_PATH, id)).andExpect(status().isUnauthorized());
+        mockMvc.perform(post(HISTORY_BULK_HTTP_PATH).contentType(MediaType.APPLICATION_JSON)
+                .content(HISTORY_BULK_BODY.formatted(id, UUID.randomUUID()))).andExpect(status().isUnauthorized());
+        mockMvc.perform(post(HISTORY_CLEAR_HTTP_PATH).contentType(MediaType.APPLICATION_JSON)
+                .content(HISTORY_CLEAR_BODY)).andExpect(status().isUnauthorized());
+        RequestPostProcessor unsupported = jwt().jwt(builder -> builder.subject(id.toString()))
+                .authorities(new SimpleGrantedAuthority(UNSUPPORTED_HISTORY_AUTHORITY));
+        mockMvc.perform(delete(HISTORY_DETAIL_HTTP_PATH, id).with(unsupported))
+                .andExpect(status().isForbidden()).andExpect(result -> assertNull(result.getHandler()));
+    }
+
+    private RequestPostProcessor historyMunicipal(UUID actor) {
+        return jwt().jwt(builder -> builder.subject(actor.toString()))
+                .authorities(new SimpleGrantedAuthority(MUNICIPAL_HISTORY_AUTHORITY));
     }
 
     private long auditCount(UUID registrationId) {

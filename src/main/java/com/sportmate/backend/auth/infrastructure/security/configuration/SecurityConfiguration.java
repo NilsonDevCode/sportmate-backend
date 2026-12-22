@@ -123,12 +123,17 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.POST, UserApiConstant.DELETION_ENDPOINT)
                 .hasAuthority(CITIZEN_AUTHORITY)
                 .requestMatchers(HttpMethod.GET, EventApiConstant.BASE_PATH, EventApiConstant.OWN_ENDPOINT,
-                        EventApiConstant.DETAIL_ENDPOINT, RegistrationApiConstant.PARTICIPANTS_ENDPOINT,
+                        EventApiConstant.HISTORY_ENDPOINT, EventApiConstant.DETAIL_ENDPOINT, RegistrationApiConstant.PARTICIPANTS_ENDPOINT,
                         RegistrationApiConstant.ACTIVE_PARTICIPANTS_ENDPOINT)
                 .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
                 .requestMatchers(HttpMethod.POST, EventApiConstant.BASE_PATH, EventApiConstant.CANCEL_ENDPOINT)
                 .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
                 .requestMatchers(HttpMethod.PUT, EventApiConstant.DETAIL_ENDPOINT)
+                .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
+                .requestMatchers(HttpMethod.DELETE, EventApiConstant.DETAIL_ENDPOINT)
+                .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
+                .requestMatchers(HttpMethod.POST, EventApiConstant.BULK_DELETE_ENDPOINT,
+                        EventApiConstant.CLEAR_HISTORY_ENDPOINT)
                 .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
                 .requestMatchers(HttpMethod.POST, RegistrationApiConstant.REGISTRATION_ENDPOINT, RegistrationApiConstant.RECONFIRM_ENDPOINT)
                 .hasAuthority(CITIZEN_AUTHORITY)

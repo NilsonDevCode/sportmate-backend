@@ -41,11 +41,6 @@ public class EventController {
     private final EventCommandService commands;
     private final EventQueryService queries;
     private final EventHistoryDeletionService deletion;
-    private static final String HISTORY_PATH = "/history";
-    private static final String BULK_DELETE_PATH = "/history/bulk-delete";
-    private static final String CLEAR_HISTORY_PATH = "/history/clear";
-    private static final String STATUS_PARAM = "status";
-    private static final String DESCENDING_PARAM = "descending";
 
     public EventController(EventCommandService commands, EventQueryService queries, EventHistoryDeletionService deletion) {
         this.commands = commands;
@@ -86,8 +81,8 @@ public class EventController {
             @RequestParam(name = EventApiConstant.TO_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Instant to,
             @RequestParam(name = EventApiConstant.AVAILABLE_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Boolean availableOnly,
             @RequestParam(name = EventApiConstant.TEXT_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) String text,
-            @RequestParam(name = STATUS_PARAM, required = false) EventStatusEnum status,
-            @RequestParam(name = DESCENDING_PARAM, required = false) Boolean descending,
+            @RequestParam(name = EventApiConstant.STATUS_PARAM, required = false) EventStatusEnum status,
+            @RequestParam(name = EventApiConstant.DESCENDING_PARAM, required = false) Boolean descending,
             @RequestParam(name = EventApiConstant.PAGE_PARAM, defaultValue = EventConstant.DEFAULT_PAGE_TEXT) int page,
             @RequestParam(name = EventApiConstant.SIZE_PARAM, defaultValue = EventConstant.DEFAULT_SIZE_TEXT) int size) {
         return response(queries.list(actor(principal), new EventFilterDto(municipalityId, localityId, organizerType, page, size,
@@ -108,15 +103,15 @@ public class EventController {
             @RequestParam(name = EventApiConstant.TO_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Instant to,
             @RequestParam(name = EventApiConstant.AVAILABLE_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Boolean availableOnly,
             @RequestParam(name = EventApiConstant.TEXT_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) String text,
-            @RequestParam(name = STATUS_PARAM, required = false) EventStatusEnum status,
-            @RequestParam(name = DESCENDING_PARAM, required = false) Boolean descending,
+            @RequestParam(name = EventApiConstant.STATUS_PARAM, required = false) EventStatusEnum status,
+            @RequestParam(name = EventApiConstant.DESCENDING_PARAM, required = false) Boolean descending,
             @RequestParam(name = EventApiConstant.PAGE_PARAM, defaultValue = EventConstant.DEFAULT_PAGE_TEXT) int page,
             @RequestParam(name = EventApiConstant.SIZE_PARAM, defaultValue = EventConstant.DEFAULT_SIZE_TEXT) int size) {
         return response(queries.listOwn(actor(principal), new EventFilterDto(municipalityId, localityId, organizerType, page, size,
                 communityId, provinceId, postalCode, sportId, category, from, to, availableOnly, text, status, descending, false)));
     }
 
-    @GetMapping(HISTORY_PATH)
+    @GetMapping(EventApiConstant.HISTORY_PATH)
     public ResponseEntity<EventPageDto> history(@AuthenticationPrincipal Jwt principal,
             @RequestParam(name = EventApiConstant.MUNICIPALITY_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Long municipalityId,
             @RequestParam(name = EventApiConstant.LOCALITY_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Long localityId,
@@ -130,8 +125,8 @@ public class EventController {
             @RequestParam(name = EventApiConstant.TO_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Instant to,
             @RequestParam(name = EventApiConstant.AVAILABLE_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) Boolean availableOnly,
             @RequestParam(name = EventApiConstant.TEXT_PARAM, required = EventApiConstant.OPTIONAL_PARAMETER) String text,
-            @RequestParam(name = STATUS_PARAM, required = false) EventStatusEnum status,
-            @RequestParam(name = DESCENDING_PARAM, required = false) Boolean descending,
+            @RequestParam(name = EventApiConstant.STATUS_PARAM, required = false) EventStatusEnum status,
+            @RequestParam(name = EventApiConstant.DESCENDING_PARAM, required = false) Boolean descending,
             @RequestParam(name = EventApiConstant.PAGE_PARAM, defaultValue = EventConstant.DEFAULT_PAGE_TEXT) int page,
             @RequestParam(name = EventApiConstant.SIZE_PARAM, defaultValue = EventConstant.DEFAULT_SIZE_TEXT) int size) {
         return response(queries.listOwn(actor(principal), new EventFilterDto(municipalityId, localityId, organizerType, page, size,
@@ -145,14 +140,14 @@ public class EventController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping(BULK_DELETE_PATH)
+    @PostMapping(EventApiConstant.BULK_DELETE_PATH)
     public ResponseEntity<Void> bulkDelete(@AuthenticationPrincipal Jwt principal,
             @Valid @RequestBody EventBulkDeleteRequestDto request) {
         deletion.delete(actor(principal), request.eventIds());
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping(CLEAR_HISTORY_PATH)
+    @PostMapping(EventApiConstant.CLEAR_HISTORY_PATH)
     public ResponseEntity<Void> clearHistory(@AuthenticationPrincipal Jwt principal,
             @Valid @RequestBody EventHistoryClearRequestDto request) {
         deletion.clear(actor(principal), request.scope());
