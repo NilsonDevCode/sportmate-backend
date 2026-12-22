@@ -6,6 +6,14 @@ public final class EventApiConstant {
     public static final String EVENT_ID = "eventId";
     public static final String DETAIL_PATH = "/{eventId}";
     public static final String OWN_PATH = "/mine";
+    public static final String HISTORY_PATH = "/history";
+    public static final String BULK_DELETE_PATH = HISTORY_PATH + "/bulk-delete";
+    public static final String CLEAR_HISTORY_PATH = HISTORY_PATH + "/clear";
+    public static final String HISTORY_ENDPOINT = BASE_PATH + HISTORY_PATH;
+    public static final String BULK_DELETE_ENDPOINT = BASE_PATH + BULK_DELETE_PATH;
+    public static final String CLEAR_HISTORY_ENDPOINT = BASE_PATH + CLEAR_HISTORY_PATH;
+    public static final String STATUS_PARAM = "status";
+    public static final String DESCENDING_PARAM = "descending";
     public static final String CANCEL_PATH = DETAIL_PATH + "/cancellation";
     public static final String DETAIL_ENDPOINT = BASE_PATH + DETAIL_PATH;
     public static final String OWN_ENDPOINT = BASE_PATH + OWN_PATH;
