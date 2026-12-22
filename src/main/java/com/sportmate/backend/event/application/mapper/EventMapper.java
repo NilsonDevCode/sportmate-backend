@@ -39,7 +39,7 @@ public class EventMapper {
                 organizerName(event), event.getSportId(), event.getMunicipalityId(), event.getLocalityId(),
                 locations.find(event.getMunicipalityId(), event.getLocalityId()), event.getTitle(),
                 event.getDescription(), event.getMapsUrl(), event.getCapacity(), occupied, available, event.getStartsAt(),
-                event.getStatus(), event.getRevision(), event.getCancellationReason());
+                event.getEndsAt(), event.effectiveStatus(clock.instant()), event.getRevision(), event.getCancellationReason());
     }
 
     private String organizerName(EventEntity event) {

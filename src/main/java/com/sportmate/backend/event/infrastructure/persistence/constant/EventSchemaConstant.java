@@ -1,6 +1,7 @@
 package com.sportmate.backend.event.infrastructure.persistence.constant;
 
 public final class EventSchemaConstant {
+    public static final String ENDS_AT_COLUMN = "ends_at";
     public static final String EVENTS_TABLE = "events";
     public static final String ORGANIZER_TYPE_COLUMN = "organizer_type";
     public static final String ORGANIZER_USER_ID_COLUMN = "organizer_user_id";

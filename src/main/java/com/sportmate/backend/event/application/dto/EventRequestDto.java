@@ -17,10 +17,7 @@ public record EventRequestDto(
         @NotBlank @Size(max = EventConstant.MAPS_URL_LENGTH) String mapsUrl,
         @NotNull @Min(EventConstant.MIN_CAPACITY) Integer capacity,
         @NotNull Instant startsAt,
+        @NotNull Instant endsAt,
         @Size(max = EventConstant.REASON_LENGTH) String changeReason
 ) {
-    public EventRequestDto(Long sportId, Long municipalityId, Long localityId, String title, String description,
-            String mapsUrl, Integer capacity, Instant startsAt) {
-        this(sportId, municipalityId, localityId, title, description, mapsUrl, capacity, startsAt, null);
-    }
 }

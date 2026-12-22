@@ -1,5 +1,5 @@
 package com.sportmate.backend.event.domain.enumeration;
 
 public enum EventStatusEnum {
-    PUBLISHED, CANCELLED
+    PUBLISHED, IN_PROGRESS, COMPLETED, CANCELLED
 }

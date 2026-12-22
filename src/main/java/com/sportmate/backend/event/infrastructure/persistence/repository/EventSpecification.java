@@ -58,8 +58,14 @@ public final class EventSpecification {
             List<Predicate> predicates = new ArrayList<>();
             addTerritory(predicates, root, query, builder, filter);
             addSport(predicates, root, query, builder, filter);
-            addOwnership(predicates, root, builder, hallId, ownerId, now);
+            addOwnership(predicates, root, builder, hallId, ownerId, now, filter);
             addDateAndText(predicates, root, builder, filter);
+            equalIfPresent(predicates, root, builder, STATUS, filter.status());
+            if (filter.history()) {
+                predicates.add(root.get(STATUS).in(EventStatusEnum.COMPLETED, EventStatusEnum.CANCELLED));
+            } else if (filter.status() == null && (hallId != null || ownerId != null)) {
+                predicates.add(root.get(STATUS).in(EventStatusEnum.PUBLISHED, EventStatusEnum.IN_PROGRESS));
+            }
             if (Boolean.TRUE.equals(filter.availableOnly())) {
                 addAvailability(predicates, root, query, builder, now);
             }
@@ -116,11 +122,13 @@ public final class EventSpecification {
     }
 
     private static void addOwnership(List<Predicate> predicates, Root<EventEntity> root, CriteriaBuilder builder,
-            UUID hallId, UUID ownerId, Instant now) {
+            UUID hallId, UUID ownerId, Instant now, EventFilterDto filter) {
         if (hallId != null) {
             predicates.add(builder.equal(root.get(TOWN_HALL_ID), hallId));
         } else if (ownerId != null) {
             predicates.add(builder.equal(root.get(ORGANIZER_USER_ID), ownerId));
+        } else if (filter.status() == EventStatusEnum.IN_PROGRESS) {
+            predicates.add(builder.equal(root.get(STATUS), EventStatusEnum.IN_PROGRESS));
         } else {
             addOpen(predicates, root, builder, now);
         }

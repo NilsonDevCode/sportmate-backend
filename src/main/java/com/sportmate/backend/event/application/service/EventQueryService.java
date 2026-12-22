@@ -32,15 +32,17 @@ public class EventQueryService {
     private final EventMapper mapper;
     private final Clock clock;
     private final EventFilterValidationService validation;
+    private final EventTemporalService temporal;
 
     public EventQueryService(EventRepository events, EventAccessService access, MunicipalTerritoryService territory,
-            EventMapper mapper, Clock clock, EventFilterValidationService validation) {
+            EventMapper mapper, Clock clock, EventFilterValidationService validation, EventTemporalService temporal) {
         this.events = events;
         this.access = access;
         this.territory = territory;
         this.mapper = mapper;
         this.clock = clock;
         this.validation = validation;
+        this.temporal = temporal;
     }
 
     @Transactional
@@ -53,8 +55,12 @@ public class EventQueryService {
 
     @Transactional
     public EventPageDto listOwn(UUID actorId, int page, int size) {
+        return listOwn(actorId, new EventFilterDto(null, null, null, page, size));
+    }
+
+    @Transactional
+    public EventPageDto listOwn(UUID actorId, EventFilterDto filter) {
         EventOrganizer organizer = access.lockOrganizer(actorId);
-        EventFilterDto filter = new EventFilterDto(null, null, null, page, size);
         if (organizer.type() == EventOrganizerTypeEnum.MUNICIPAL) {
             return find(municipalFilter(actorId, filter), organizer.townHallId(), null);
         }
@@ -69,6 +75,7 @@ public class EventQueryService {
         if (organizer.type() == EventOrganizerTypeEnum.MUNICIPAL) {
             access.requireOwner(actorId, organizer, event);
         }
+        event.refreshStatus(clock.instant());
         return mapper.toDto(event);
     }
 
@@ -90,8 +97,10 @@ public class EventQueryService {
 
     private EventPageDto find(EventFilterDto filter, UUID hallId, UUID ownerId) {
         validation.validate(filter);
+        temporal.refresh(clock.instant());
         Page<EventEntity> page = events.findAll(EventSpecification.visible(filter, hallId, ownerId, clock.instant()),
-                PageRequest.of(filter.page(), filter.size(), Sort.by(EventSpecification.STARTS_AT, EventSpecification.ID)));
+                PageRequest.of(filter.page(), filter.size(), Sort.by(Boolean.TRUE.equals(filter.descending()) || (filter.descending() == null && filter.history())
+                        ? Sort.Direction.DESC : Sort.Direction.ASC, EventSpecification.STARTS_AT, EventSpecification.ID)));
         return new EventPageDto(page.getContent().stream().map(mapper::toDto).toList(), page.getNumber(),
                 page.getTotalPages(), page.getTotalElements());
     }

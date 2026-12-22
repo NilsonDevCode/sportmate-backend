@@ -8,5 +8,5 @@ import java.util.UUID;
 public record EventDto(UUID id, EventOrganizerTypeEnum organizerType, UUID organizerUserId, UUID townHallId,
         String organizerName, Long sportId, Long municipalityId, Long localityId, EventLocationDto location, String title,
         String description, String mapsUrl, int capacity, long occupiedPlaces, long availablePlaces,
-        Instant startsAt, EventStatusEnum status, long revision, String cancellationReason) {
+        Instant startsAt, Instant endsAt, EventStatusEnum status, long revision, String cancellationReason) {
 }

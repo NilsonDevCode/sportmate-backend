@@ -117,7 +117,7 @@ class MunicipalAuthenticationIntegrationTest extends AuthIntegrationSupport {
     private static final String EVENT_BODY = """
             {"sportId":%d,"municipalityId":%d,"localityId":%d,"title":"Futbol",
              "description":"Actividad municipal","mapsUrl":"https://maps.app.goo.gl/example",
-             "capacity":%d,"startsAt":"%s"}
+             "capacity":%d,"startsAt":"%s","endsAt":"%s"}
             """;
     private final TownHallRegistrationService townHalls;
     private final TownHallMembershipRepository memberships;
@@ -565,7 +565,8 @@ class MunicipalAuthenticationIntegrationTest extends AuthIntegrationSupport {
 
     private String eventBody(long localityId) {
         return EVENT_BODY.formatted(FOOTBALL_ID, AuthFixtureConstant.ELCHE_ID, localityId, EVENT_CAPACITY,
-                Instant.now().plus(FUTURE_EVENT_DAYS, ChronoUnit.DAYS));
+                Instant.now().plus(FUTURE_EVENT_DAYS, ChronoUnit.DAYS),
+                Instant.now().plus(FUTURE_EVENT_DAYS, ChronoUnit.DAYS).plusSeconds(3600));
     }
 
     private void provision() {

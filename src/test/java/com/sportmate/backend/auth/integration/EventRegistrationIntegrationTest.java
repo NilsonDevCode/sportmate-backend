@@ -109,7 +109,7 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
     private static final long CHANGE_HOURS = 4L;
     private static final String EVENT_BODY = """
             {"sportId":%d,"municipalityId":%d,"localityId":%d,"title":"%s","description":"%s",
-             "mapsUrl":"%s","capacity":%d,"startsAt":"%s"}
+             "mapsUrl":"%s","capacity":%d,"startsAt":"%s","endsAt":"%s"}
             """;
 
     private static final String NOTIFICATIONS_PATH = "/api/v1/notifications";
@@ -188,6 +188,150 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
         this.expiry = expiry;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.sportmate.backend.event.application.service.EventHistoryDeletionService historyDeletion;
+
+    @Test
+    void f18RejectsEndBeforeStart() {
+        UUID owner = citizen();
+        Instant start = future();
+        EventRequestDto input = new EventRequestDto(FOOTBALL, ELCHE, ALTET, TITLE, DESCRIPTION, MAPS_URL,
+                TWO, start, start, null);
+        expect(HttpStatus.BAD_REQUEST, () -> events.create(owner, input));
+    }
+
+    @Test
+    void f18CancelledHistoryDeletionPreservesNotificationAndAudit() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, TWO);
+        registrations.register(participant, event.id());
+        events.cancel(owner, event.id(), new com.sportmate.backend.event.application.dto.EventCancellationRequestDto(REASON));
+        assertTrue(!notification(participant).navigable());
+        historyDeletion.delete(owner, List.of(event.id()));
+        expect(HttpStatus.NOT_FOUND, () -> queries.detail(owner, event.id()));
+        assertTrue(!notification(participant).navigable());
+        assertEquals(1L, jdbcTemplate.queryForObject("SELECT count(*) FROM event_deletion_audit WHERE event_id = ?", Long.class, event.id()));
+    }
+
+    @Test
+    void f18BulkDeletionRollsBackWhenSelectionIncludesPublishedEvent() {
+        UUID owner = citizen();
+        EventDto cancelled = create(owner, TWO);
+        EventDto published = create(owner, TWO);
+        events.cancel(owner, cancelled.id(), new com.sportmate.backend.event.application.dto.EventCancellationRequestDto(REASON));
+        expect(HttpStatus.CONFLICT, () -> historyDeletion.delete(owner, List.of(cancelled.id(), published.id())));
+        assertEquals(EventStatusEnum.CANCELLED, queries.detail(owner, cancelled.id()).status());
+    }
+
+    @Test
+    void f18TemporalTransitionAndHistoryFilter() {
+        UUID owner = citizen();
+        EventDto event = create(owner, TWO);
+        jdbcTemplate.update("UPDATE events SET starts_at = CURRENT_TIMESTAMP - INTERVAL '1 hour', ends_at = CURRENT_TIMESTAMP + INTERVAL '1 hour' WHERE id = ?", event.id());
+        assertEquals(EventStatusEnum.IN_PROGRESS, queries.detail(owner, event.id()).status());
+        expect(HttpStatus.CONFLICT, () -> historyDeletion.delete(owner, List.of(event.id())));
+        jdbcTemplate.update("UPDATE events SET ends_at = CURRENT_TIMESTAMP - INTERVAL '1 minute' WHERE id = ?", event.id());
+        var filter = new EventFilterDto(null, null, null, PAGE, SIZE, null, null, null, null, null,
+                null, null, null, null, EventStatusEnum.COMPLETED, true, true);
+        assertEquals(List.of(event.id()), queries.listOwn(owner, filter).events().stream().map(EventDto::id).toList());
+        historyDeletion.delete(owner, List.of(event.id()));
+    }
+
+    @Autowired
+    private com.sportmate.backend.event.application.service.EventTemporalMaintenanceService temporalMaintenance;
+
+    private static final String FINISH_EVENT = "UPDATE events SET starts_at = CURRENT_TIMESTAMP - INTERVAL '2 hours', ends_at = CURRENT_TIMESTAMP - INTERVAL '1 hour' WHERE id = ?";
+    private static final String EVENT_STATE = "SELECT status FROM events WHERE id = ?";
+    private static final String DELETION_AUDIT_COUNT = "SELECT count(*) FROM event_deletion_audit WHERE event_id = ?";
+
+    @Test
+    void f18MaintenancePersistsTransitionsWithoutReadsAndIsIdempotent() {
+        UUID owner = citizen();
+        EventDto finished = create(owner, TWO);
+        EventDto cancelled = create(owner, TWO);
+        EventDto ongoing = create(owner, TWO);
+        events.cancel(owner, cancelled.id(), new EventCancellationRequestDto(REASON));
+        jdbcTemplate.update(FINISH_EVENT, finished.id());
+        jdbcTemplate.update(FINISH_EVENT, cancelled.id());
+        jdbcTemplate.update("UPDATE events SET starts_at = CURRENT_TIMESTAMP - INTERVAL '1 hour', ends_at = CURRENT_TIMESTAMP + INTERVAL '1 hour' WHERE id = ?", ongoing.id());
+        temporalMaintenance.refreshDue();
+        temporalMaintenance.refreshDue();
+        assertEquals("COMPLETED", jdbcTemplate.queryForObject(EVENT_STATE, String.class, finished.id()));
+        assertEquals("CANCELLED", jdbcTemplate.queryForObject(EVENT_STATE, String.class, cancelled.id()));
+        assertEquals("IN_PROGRESS", jdbcTemplate.queryForObject(EVENT_STATE, String.class, ongoing.id()));
+    }
+
+    @Test
+    void f18ClearByScopePreservesOtherOwnersAndActiveEvents() {
+        UUID owner = citizen();
+        UUID other = citizen();
+        EventDto finished = create(owner, TWO);
+        EventDto cancelled = create(owner, TWO);
+        EventDto active = create(owner, TWO);
+        EventDto foreign = create(other, TWO);
+        jdbcTemplate.update(FINISH_EVENT, finished.id());
+        jdbcTemplate.update(FINISH_EVENT, foreign.id());
+        events.cancel(owner, cancelled.id(), new EventCancellationRequestDto(REASON));
+        expect(HttpStatus.FORBIDDEN, () -> historyDeletion.delete(owner, List.of(foreign.id())));
+        historyDeletion.clear(owner, com.sportmate.backend.event.domain.enumeration.EventHistoryScopeEnum.COMPLETED);
+        expect(HttpStatus.NOT_FOUND, () -> queries.detail(owner, finished.id()));
+        assertEquals(EventStatusEnum.CANCELLED, queries.detail(owner, cancelled.id()).status());
+        historyDeletion.clear(owner, com.sportmate.backend.event.domain.enumeration.EventHistoryScopeEnum.CANCELLED);
+        historyDeletion.clear(owner, com.sportmate.backend.event.domain.enumeration.EventHistoryScopeEnum.ALL);
+        expect(HttpStatus.NOT_FOUND, () -> queries.detail(owner, cancelled.id()));
+        assertEquals(EventStatusEnum.PUBLISHED, queries.detail(owner, active.id()).status());
+        assertEquals(EventStatusEnum.COMPLETED, queries.detail(other, foreign.id()).status());
+        assertEquals(0L, jdbcTemplate.queryForObject("SELECT count(*) FROM event_registrations WHERE event_id = ?", Long.class, finished.id()));
+        assertEquals(1L, jdbcTemplate.queryForObject(DELETION_AUDIT_COUNT, Long.class, finished.id()));
+    }
+
+    @Test
+    void f18MunicipalClearCannotEscapeAssignedLocality() {
+        TownHallDto hall = halls.register(ELCHE);
+        UUID general = municipal(hall, MunicipalManagementScopeEnum.MUNICIPALITY, null);
+        UUID local = municipal(hall, MunicipalManagementScopeEnum.LOCALITY, ALTET);
+        EventDto altet = create(general, TWO);
+        EventDto carrus = events.create(general, request(ELCHE, CARRUS, TWO, future()));
+        jdbcTemplate.update(FINISH_EVENT, altet.id());
+        jdbcTemplate.update(FINISH_EVENT, carrus.id());
+        expect(HttpStatus.FORBIDDEN, () -> historyDeletion.delete(local, List.of(carrus.id())));
+        historyDeletion.clear(local, com.sportmate.backend.event.domain.enumeration.EventHistoryScopeEnum.ALL);
+        expect(HttpStatus.NOT_FOUND, () -> queries.detail(general, altet.id()));
+        assertEquals(EventStatusEnum.COMPLETED, queries.detail(general, carrus.id()).status());
+        historyDeletion.clear(general, com.sportmate.backend.event.domain.enumeration.EventHistoryScopeEnum.ALL);
+        expect(HttpStatus.NOT_FOUND, () -> queries.detail(general, carrus.id()));
+    }
+
+    @Test
+    void f18ConcurrentClearAuditsEachEventOnce() throws Exception {
+        UUID owner = citizen();
+        EventDto finished = create(owner, TWO);
+        jdbcTemplate.update(FINISH_EVENT, finished.id());
+        var scope = com.sportmate.backend.event.domain.enumeration.EventHistoryScopeEnum.ALL;
+        assertEquals(TWO, concurrent(List.of(
+                () -> { historyDeletion.clear(owner, scope); return true; },
+                () -> { historyDeletion.clear(owner, scope); return true; })));
+        assertEquals(1L, jdbcTemplate.queryForObject(DELETION_AUDIT_COUNT, Long.class, finished.id()));
+    }
+
+    @Test
+    void f18HistoryPaginationCountsOnlyMatchingStates() {
+        UUID owner = citizen();
+        EventDto first = create(owner, TWO);
+        EventDto second = create(owner, TWO);
+        create(owner, TWO);
+        jdbcTemplate.update(FINISH_EVENT, first.id());
+        jdbcTemplate.update(FINISH_EVENT, second.id());
+        var filter = new EventFilterDto(null, null, null, PAGE, ONE, null, null, null, null, null,
+                null, null, null, null, EventStatusEnum.COMPLETED, null, true);
+        var result = queries.listOwn(owner, filter);
+        assertEquals(TWO, result.totalElements());
+        assertEquals(TWO, result.totalPages());
+        assertEquals(ONE, result.events().size());
+        assertEquals(ONE, queries.listOwn(owner, PAGE, SIZE).totalElements());
+    }
+
     @Test
     void citizenCreationAutomaticallyOccupiesOnePlace() {
         UUID owner = citizen();
@@ -203,7 +347,7 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
     @Test
     void rejectsUnknownSport() {
         UUID owner = citizen();
-        EventRequestDto input = new EventRequestDto(UNKNOWN_SPORT, ELCHE, ALTET, TITLE, DESCRIPTION, MAPS_URL, TWO, future());
+        EventRequestDto input = new EventRequestDto(UNKNOWN_SPORT, ELCHE, ALTET, TITLE, DESCRIPTION, MAPS_URL, TWO, future(), future().plus(ONE, ChronoUnit.HOURS), null);
         expect(HttpStatus.BAD_REQUEST, () -> events.create(owner, input));
     }
 
@@ -216,7 +360,7 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
     @Test
     void rejectsSpoofedMapsHost() {
         UUID owner = citizen();
-        EventRequestDto input = new EventRequestDto(FOOTBALL, ELCHE, ALTET, TITLE, DESCRIPTION, SPOOFED_URL, TWO, future());
+        EventRequestDto input = new EventRequestDto(FOOTBALL, ELCHE, ALTET, TITLE, DESCRIPTION, SPOOFED_URL, TWO, future(), future().plus(ONE, ChronoUnit.HOURS), null);
         expect(HttpStatus.BAD_REQUEST, () -> events.create(owner, input));
     }
 
@@ -406,7 +550,7 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
     void endpointsRequireAuthenticationAndAcceptRealCitizenJwt() throws Exception {
         mockMvc.perform(get(EVENTS_PATH)).andExpect(status().isUnauthorized());
         Session citizen = register(AuthFixtureConstant.EMAIL);
-        String body = EVENT_BODY.formatted(FOOTBALL, ELCHE, ALTET, TITLE, DESCRIPTION, MAPS_URL, TWO, future());
+        String body = EVENT_BODY.formatted(FOOTBALL, ELCHE, ALTET, TITLE, DESCRIPTION, MAPS_URL, TWO, future(), future().plus(ONE, ChronoUnit.HOURS));
         postAuthenticated(EVENTS_PATH, citizen.accessToken(), body).andExpect(status().isCreated());
         mockMvc.perform(get(EVENTS_PATH).header(HttpHeaders.AUTHORIZATION,
                 AuthFixtureConstant.BEARER_PREFIX + citizen.accessToken())).andExpect(status().isOk());
@@ -437,8 +581,7 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
         UUID owner = citizen();
         EventDto event = create(owner, THREE);
         registrations.register(citizen(), event.id());
-        EventRequestDto input = new EventRequestDto(FOOTBALL, ELCHE, ALTET, DESCRIPTION, TITLE,
-                MAPS_URL, THREE, event.startsAt());
+        EventRequestDto input = new EventRequestDto(FOOTBALL, ELCHE, ALTET, DESCRIPTION, TITLE, MAPS_URL, THREE, event.startsAt(), event.startsAt().plus(ONE, ChronoUnit.HOURS), null);
         EventDto updated = events.update(owner, event.id(), event.revision(), input);
         assertEquals(DESCRIPTION, updated.title());
         assertEquals(TITLE, updated.description());
@@ -677,8 +820,7 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
     void searchCombinesGeographySportDateTextAndAvailability() {
         UUID owner = citizen();
         Instant date = future();
-        EventDto matching = events.create(owner, new EventRequestDto(FOOTBALL, ELCHE, ALTET, ACCENTED_TITLE,
-                DESCRIPTION, MAPS_URL, TWO, date));
+        EventDto matching = events.create(owner, new EventRequestDto(FOOTBALL, ELCHE, ALTET, ACCENTED_TITLE, DESCRIPTION, MAPS_URL, TWO, date, date.plus(ONE, ChronoUnit.HOURS), null));
         events.create(owner, request(ELCHE, CARRUS, TWO, date));
         EventFilterDto filter = new EventFilterDto(ELCHE, ALTET, EventOrganizerTypeEnum.PRIVATE, PAGE, SIZE,
                 VALENCIAN_COMMUNITY, ALICANTE_PROVINCE, ALTET_POSTAL, FOOTBALL, SportCategoryEnum.TEAM_SPORTS,
@@ -777,8 +919,7 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
     void advancedSearchParametersAreBoundOnAuthenticatedRestEndpoint() throws Exception {
         Session session = register(AuthFixtureConstant.EMAIL);
         UUID owner = userId(session);
-        events.create(owner, new EventRequestDto(FOOTBALL, ELCHE, ALTET, ACCENTED_TITLE,
-                DESCRIPTION, MAPS_URL, TWO, future()));
+        events.create(owner, new EventRequestDto(FOOTBALL, ELCHE, ALTET, ACCENTED_TITLE, DESCRIPTION, MAPS_URL, TWO, future(), future().plus(ONE, ChronoUnit.HOURS), null));
         mockMvc.perform(get(EVENTS_PATH).header(HttpHeaders.AUTHORIZATION, bearer(session))
                 .param(TEXT_PARAM, TEXT_QUERY).param(SPORT_PARAM, Long.toString(FOOTBALL))
                 .param(AVAILABLE_PARAM, TRUE_TEXT)).andExpect(status().isOk())
@@ -1034,9 +1175,7 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
     }
 
     private EventDto reschedule(UUID owner, EventDto event) {
-        EventRequestDto request = new EventRequestDto(event.sportId(), event.municipalityId(), event.localityId(),
-                event.title(), event.description(), event.mapsUrl(), event.capacity(),
-                event.startsAt().plus(CHANGE_HOURS, ChronoUnit.HOURS), REASON);
+        EventRequestDto request = new EventRequestDto(event.sportId(), event.municipalityId(), event.localityId(), event.title(), event.description(), event.mapsUrl(), event.capacity(), event.startsAt().plus(CHANGE_HOURS, ChronoUnit.HOURS), event.startsAt().plus(CHANGE_HOURS, ChronoUnit.HOURS).plus(ONE, ChronoUnit.HOURS), REASON);
         return events.update(owner, event.id(), event.revision(), request);
     }
 
@@ -1078,7 +1217,7 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
     }
 
     private EventRequestDto request(long municipality, long locality, int capacity, Instant date) {
-        return new EventRequestDto(FOOTBALL, municipality, locality, TITLE, DESCRIPTION, MAPS_URL, capacity, date);
+        return new EventRequestDto(FOOTBALL, municipality, locality, TITLE, DESCRIPTION, MAPS_URL, capacity, date, date.plus(ONE, ChronoUnit.HOURS), null);
     }
 
     private Instant future() {

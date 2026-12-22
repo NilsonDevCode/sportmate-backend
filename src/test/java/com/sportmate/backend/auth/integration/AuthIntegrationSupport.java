@@ -40,6 +40,7 @@ abstract class AuthIntegrationSupport {
                 AuthFixtureConstant.DATABASE_NAME_SQL, String.class));
         jdbcTemplate.update(AuthFixtureConstant.DELETE_ATTEMPTS_SQL);
         jdbcTemplate.update(DELETE_EXPULSIONS);
+        jdbcTemplate.update("DELETE FROM event_deletion_audit");
         jdbcTemplate.update(AuthFixtureConstant.DELETE_EVENTS_SQL);
         jdbcTemplate.update(AuthFixtureConstant.DELETE_USERS_SQL);
         jdbcTemplate.update(AuthFixtureConstant.DELETE_TOWN_HALLS_SQL);

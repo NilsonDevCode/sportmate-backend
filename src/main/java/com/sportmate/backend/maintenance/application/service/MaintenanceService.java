@@ -1,6 +1,7 @@
 package com.sportmate.backend.maintenance.application.service;
 
 import com.sportmate.backend.auth.application.service.CredentialAttemptCleanupService;
+import com.sportmate.backend.event.application.service.EventTemporalMaintenanceService;
 import com.sportmate.backend.maintenance.application.constant.MaintenanceConstant;
 import com.sportmate.backend.notification.application.service.PushDeliveryService;
 import com.sportmate.backend.registration.application.service.ReconfirmationExpiryService;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 @Profile(MaintenanceConstant.JOB_PROFILE)
 public class MaintenanceService {
 
+    private final EventTemporalMaintenanceService temporal;
     private final CredentialAttemptCleanupService credentialCleanup;
     private final ReconfirmationExpiryService reconfirmationExpiry;
     private final ObjectProvider<PushDeliveryService> pushDelivery;
@@ -20,8 +22,10 @@ public class MaintenanceService {
     public MaintenanceService(
             CredentialAttemptCleanupService credentialCleanup,
             ReconfirmationExpiryService reconfirmationExpiry,
-            ObjectProvider<PushDeliveryService> pushDelivery
+            ObjectProvider<PushDeliveryService> pushDelivery,
+            EventTemporalMaintenanceService temporal
     ) {
+        this.temporal = temporal;
         this.credentialCleanup = credentialCleanup;
         this.reconfirmationExpiry = reconfirmationExpiry;
         this.pushDelivery = pushDelivery;
@@ -29,6 +33,7 @@ public class MaintenanceService {
 
     public void runBatch() {
         credentialCleanup.removeExpiredAttempts();
+        temporal.refreshDue();
         reconfirmationExpiry.expire();
         pushDelivery.ifAvailable(PushDeliveryService::dispatch);
     }

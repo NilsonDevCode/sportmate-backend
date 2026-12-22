@@ -20,11 +20,14 @@ public class NotificationInboxService {
     private final EventAccessService access;
     private final NotificationRepository notifications;
     private final Clock clock;
+    private final com.sportmate.backend.event.infrastructure.persistence.repository.EventRepository events;
 
-    public NotificationInboxService(EventAccessService access, NotificationRepository notifications, Clock clock) {
+    public NotificationInboxService(EventAccessService access, NotificationRepository notifications, Clock clock,
+            com.sportmate.backend.event.infrastructure.persistence.repository.EventRepository events) {
         this.access = access;
         this.notifications = notifications;
         this.clock = clock;
+        this.events = events;
     }
 
     @Transactional
@@ -43,7 +46,18 @@ public class NotificationInboxService {
         if (page < EventConstant.DEFAULT_PAGE || size < EventConstant.MIN_CAPACITY || size > EventConstant.MAX_PAGE_SIZE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, EventConstant.INVALID_PAGE);
         }
-        return notifications.list(userId, page, size, filter, legacy);
+        var result = notifications.list(userId, page, size, filter, legacy);
+        var now = clock.instant();
+        var content = result.content().stream().map(n -> {
+            boolean navigable = events.findById(n.eventId()).map(event -> {
+                var state = event.effectiveStatus(now);
+                return state == com.sportmate.backend.event.domain.enumeration.EventStatusEnum.PUBLISHED
+                        || state == com.sportmate.backend.event.domain.enumeration.EventStatusEnum.IN_PROGRESS;
+            }).orElse(false);
+            return new com.sportmate.backend.notification.application.dto.NotificationDto(n.id(), n.eventId(), n.type(),
+                    n.title(), n.reason(), n.previousStartsAt(), n.startsAt(), n.eventRevision(), n.createdAt(), n.readAt(), navigable);
+        }).toList();
+        return new NotificationPageDto(content, result.page(), result.totalElements(), result.unreadCount());
     }
 
     @Transactional

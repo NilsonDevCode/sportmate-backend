@@ -63,6 +63,9 @@ public class EventEntity {
     @Column(name = EventSchemaConstant.STARTS_AT_COLUMN, nullable = PersistenceConstant.NOT_NULLABLE)
     private Instant startsAt;
 
+    @Column(name = EventSchemaConstant.ENDS_AT_COLUMN, nullable = PersistenceConstant.NOT_NULLABLE)
+    private Instant endsAt;
+
     @Enumerated(EnumType.STRING)
     @Column(name = EventSchemaConstant.STATUS_COLUMN, nullable = PersistenceConstant.NOT_NULLABLE, length = EventSchemaConstant.STATUS_LENGTH)
     private EventStatusEnum status;
@@ -102,6 +105,7 @@ public class EventEntity {
         return !Objects.equals(sportId, request.sportId())
                 || !Objects.equals(municipalityId, request.municipalityId())
                 || !Objects.equals(localityId, request.localityId())
+                || !endsAt.equals(request.endsAt().truncatedTo(ChronoUnit.MICROS))
                 || !startsAt.equals(request.startsAt().truncatedTo(ChronoUnit.MICROS)) || !mapsUrl.equals(request.mapsUrl().strip());
     }
 
@@ -127,6 +131,7 @@ public class EventEntity {
         mapsUrl = request.mapsUrl().strip();
         capacity = request.capacity();
         startsAt = request.startsAt().truncatedTo(ChronoUnit.MICROS);
+        endsAt = request.endsAt().truncatedTo(ChronoUnit.MICROS);
     }
 
     public UUID getId() {
@@ -175,6 +180,23 @@ public class EventEntity {
 
     public Instant getStartsAt() {
         return startsAt;
+    }
+
+    public Instant getEndsAt() { return endsAt; }
+
+    public EventStatusEnum effectiveStatus(Instant now) {
+        if (status == EventStatusEnum.CANCELLED || status == EventStatusEnum.COMPLETED) return status;
+        if (!endsAt.isAfter(now)) return EventStatusEnum.COMPLETED;
+        if (!startsAt.isAfter(now)) return EventStatusEnum.IN_PROGRESS;
+        return status;
+    }
+
+    public void refreshStatus(Instant now) {
+        EventStatusEnum next = effectiveStatus(now);
+        if (next != status) {
+            status = next;
+            updatedAt = now.isAfter(updatedAt) ? now : updatedAt;
+        }
     }
 
     public EventStatusEnum getStatus() {

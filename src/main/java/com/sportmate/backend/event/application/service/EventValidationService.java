@@ -31,7 +31,8 @@ public class EventValidationService {
         if (request == null || !validator.validate(request).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, EventConstant.INVALID_INPUT);
         }
-        if (!request.startsAt().truncatedTo(ChronoUnit.MICROS).isAfter(now)) {
+        if (!request.startsAt().truncatedTo(ChronoUnit.MICROS).isAfter(now)
+                || !request.endsAt().truncatedTo(ChronoUnit.MICROS).isAfter(request.startsAt().truncatedTo(ChronoUnit.MICROS))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, EventConstant.INVALID_DATE);
         }
         sports.requireExistingSport(request.sportId());
