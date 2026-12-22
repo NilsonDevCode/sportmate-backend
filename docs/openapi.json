@@ -1454,7 +1454,7 @@
         ],
         "operationId": "registerForEvent",
         "summary": "register For Event",
-        "description": "CITIZEN. ",
+        "description": "CITIZEN.  A citizen previously expelled from this event receives HTTP 409; a voluntary cancellation may be registered again if eligible.",
         "security": [
           {
             "bearerAuth": []
@@ -1734,7 +1734,7 @@
         ],
         "operationId": "listNotifications",
         "summary": "list Notifications",
-        "description": "CITIZEN. ",
+        "description": "CITIZEN only. Explicit filter ALL, READ or UNREAD selects the complete inbox (including PARTICIPANT_EXPELLED). For backwards compatibility, omitting filter returns the legacy notification types only, and both counts refer to that legacy view. For explicit filters, totalElements counts filtered rows and unreadCount counts all unread notifications regardless of filter. Read, count and content share one database snapshot.",
         "security": [
           {
             "bearerAuth": []
@@ -1784,6 +1784,15 @@
               "default": 50,
               "minimum": 1,
               "maximum": 100
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "description": "Send ALL explicitly for the complete inbox. Omitting filter uses the legacy wire contract.",
+            "schema": {
+              "$ref": "#/components/schemas/NotificationFilterEnum"
             }
           }
         ]
@@ -1896,6 +1905,325 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/notifications/unread-count": {
+      "get": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "unreadNotificationCount",
+        "summary": "Count unread notifications",
+        "description": "CITIZEN only. Count all unread notifications, including expulsions.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationUnreadCountDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/read-all": {
+      "put": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "markAllNotificationsRead",
+        "summary": "Mark all notifications read",
+        "description": "CITIZEN only. Marks current unread rows for the authenticated citizen. Preserves existing read timestamps; repeated calls are safe.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/{notificationId}": {
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "deleteNotification",
+        "summary": "Delete one notification",
+        "description": "CITIZEN only. Permanently delete one own notification. Missing or foreign ID returns 404. Does not change event, registration or audit.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Notification not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "notificationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/read": {
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "deleteReadNotifications",
+        "summary": "Delete read notifications",
+        "description": "CITIZEN only. Permanently delete current read rows; preserve unread rows. Safe to repeat.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/participants/active": {
+      "get": {
+        "tags": [
+          "Registrations"
+        ],
+        "operationId": "activeEventParticipants",
+        "summary": "List active participants with geography",
+        "description": "Both roles. Authorized private organizer or municipal administrator within assigned territory only. Returns confirmed and pending-reconfirmation participants with current profile municipality/locality names and canExpel. No email, phone, postal code or user ID. canExpel is advisory; the server rechecks permission and event state.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParticipantDetailsPageDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not authorized to manage this event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0,
+              "minimum": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/events/{eventId}/participants/{registrationId}": {
+      "delete": {
+        "tags": [
+          "Notifications"
+        ],
+        "operationId": "expelEventParticipant",
+        "summary": "Expel a participant",
+        "description": "Both roles. Only authorized organizer; event must be open for a new expulsion. Confirmed and pending-reconfirmation registrations are cancelled, capacity released, reconfirmation cleared, a durable expulsion audit/ban and notification committed together. Organizer cannot remove self. A repeat of the same successful expulsion is safe. Voluntary cancellation still permits re-registration.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No content"
+          },
+          "default": {
+            "description": "Error (HTTP status and application code vary by validation, authorization and business rule).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not authorized to manage this event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Event or participant not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Event is not open, registration is not active, or organizer cannot remove self",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "registrationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
       }
     }
   },
@@ -3220,7 +3548,8 @@
         "type": "string",
         "enum": [
           "EVENT_CHANGED",
-          "EVENT_CANCELLED"
+          "EVENT_CANCELLED",
+          "PARTICIPANT_EXPELLED"
         ],
         "x-java-type": "com.sportmate.backend.notification.domain.enumeration.NotificationTypeEnum"
       },
@@ -3270,6 +3599,108 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/RegistrationDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "x-java-type": "com.sportmate.backend.registration.application.dto.RegistrationPageDto",
+        "required": [
+          "items",
+          "page",
+          "totalPages",
+          "totalElements"
+        ]
+      },
+      "NotificationFilterEnum": {
+        "type": "string",
+        "enum": [
+          "ALL",
+          "READ",
+          "UNREAD"
+        ],
+        "x-java-type": "com.sportmate.backend.notification.domain.enumeration.NotificationFilterEnum"
+      },
+      "NotificationUnreadCountDto": {
+        "type": "object",
+        "properties": {
+          "unreadCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "unreadCount"
+        ],
+        "x-java-type": "com.sportmate.backend.notification.application.dto.NotificationUnreadCountDto"
+      },
+      "ParticipantDetailsDto": {
+        "type": "object",
+        "properties": {
+          "registrationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "municipalityName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "localityName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/RegistrationStatusEnum"
+          },
+          "canExpel": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "registrationId",
+          "firstName",
+          "lastName",
+          "status",
+          "canExpel"
+        ],
+        "x-java-type": "com.sportmate.backend.registration.application.dto.ParticipantDetailsDto"
+      },
+      "ParticipantDetailsPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParticipantDetailsDto"
             }
           },
           "page": {

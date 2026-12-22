@@ -43,3 +43,27 @@ Use `POST /events` to publish and `PUT /events/{eventId}?revision=<event.revisio
 ## Errors and state
 
 Response model: `status`, `code`, `message`, `invalidFields`. Treat 400 as invalid input, 401 as missing/invalid authentication (or invalid credentials depending on route), 403 as denied action, 404 as missing resource, 409 as a business conflict, 429 as throttling; honor `Retry-After` when supplied. Never display raw stack traces or credentials. Use one immutable UI state per screen, explicit loading/empty/error/success states, lifecycle-aware collection on Android, and cancel obsolete search requests. Keep Kotlin DTOs separate from domain/UI models. Do not log request/response bodies of authentication routes.
+
+
+## F17 — Inbox and participant management
+
+The existing routes and JSON shapes are preserved for deployed clients. New clients must opt in to the complete notification contract using an explicit filter. The inbox remains citizen-only, as before; no municipal inbox is added by this phase.
+
+| Method and path (relative to `/api/v1`) | Contract |
+| --- | --- |
+| `GET /notifications?filter=ALL&page=0&size=50` | Complete own inbox, including `PARTICIPANT_EXPELLED`. `READ` and `UNREAD` filter by `readAt`. `totalElements` is the filtered total, `unreadCount` is the complete unread count. |
+| `GET /notifications/unread-count` | `{ "unreadCount": 0 }` (example). |
+| `PUT /notifications/{notificationId}/read` | 204; preserves original `readAt` if already read. |
+| `PUT /notifications/read-all` | 204; marks current unread notifications as read. |
+| `DELETE /notifications/{notificationId}` | 204; 404 for absent or foreign ID. |
+| `DELETE /notifications/read` | 204; deletes read notifications only. |
+| `GET /events/{eventId}/participants/active?page=0&size=50` | Authorized organizer only. Active participant list, with `registrationId`, `firstName`, `lastName`, `municipalityName`, `localityName`, `status`, `canExpel`. Municipality and locality are current profile names, nullable when unavailable. No user ID, email, phone, postcode or address in this new response. |
+| `DELETE /events/{eventId}/participants/{registrationId}` | Authorized organizer only. 204; 403 if not authorized, 404 if event/participant absent, 409 if the event is closed, organizer targets self or registration is not active. Repeating a completed expulsion is safe while the registration and authority still exist. |
+
+Legacy `GET /notifications` without `filter` returns only `EVENT_CHANGED` and `EVENT_CANCELLED`, and legacy totals exclude the new type. This prevents strict older enum decoders from failing. An expelled citizen on an old client will not see the new notification until updating; the stored notification is available with explicit `filter=ALL` or `UNREAD`. The new unread-count endpoint always counts the entire inbox. Update Android to send `filter` on every page and handle `PARTICIPANT_EXPELLED` as its own display type; the event itself remains active. A stale `EVENT_CHANGED` notification must not permit reconfirmation after an expulsion: consult current registration and handle HTTP 409. Bulk read/delete operations apply to the entire own inbox, not just the current filter or page. Refresh after mutations and on FCM sync; invalidate old pagination and account-bound state on session change.
+
+Legacy `GET /events/{eventId}/participants` and registration statuses remain unchanged. New Android organizers and Desktop administrators use the active route and send `registrationId` (not citizen user ID) to expel. Hide the expulsion action if `canExpel=false`; server-side checks remain authoritative. Refresh participants, registration state and event occupancy on success or conflict. Expulsion cancels the registration and prohibits that account from rejoining the same event, even after deleting the notification. Ordinary voluntary cancellation still permits re-registration. The organizer is not removable. The old registration response continues to expose `CANCELLED`; an expelled citizen attempting to join receives HTTP 409 and a message explaining removal. No reinstatement endpoint is added.
+
+Flyway V19 creates `participant_expulsions`, an append-only successful-expulsion audit and registration-specific guard, and expands the notification type constraint. It stores opaque actor/participant/event/registration IDs, previous status and timestamp, not names or contact data. It has no cascade to notifications or accounts; define audit retention/privacy policy before institutional use. Operator CLI audit is unchanged; rejected attempts are not recorded in this new table. Removing a notification also removes its pending push row. An already claimed delivery may still send a generic sync hint; completion/retry cannot recreate a deleted row. Expulsion, audit, cancellation and persistent notification commit atomically under the existing event lock. No extra storage or dependency is required on clients to manage authoritative notification state.
+
+Deploy the updated REST service and the maintenance job from the same tested image; the job shares notification types and schema. Validate the new schema and both clients in a non-production environment first. Never edit applied migrations or reset production data. Reverting the old image after V19 and new notifications requires a specific compatibility review; do not blindly downgrade the schema or discard audit rows.

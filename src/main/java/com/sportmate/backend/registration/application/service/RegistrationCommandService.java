@@ -9,6 +9,7 @@ import com.sportmate.backend.registration.application.mapper.RegistrationMapper;
 import com.sportmate.backend.registration.domain.enumeration.RegistrationStatusEnum;
 import com.sportmate.backend.registration.infrastructure.persistence.entity.EventRegistrationEntity;
 import com.sportmate.backend.registration.infrastructure.persistence.repository.EventRegistrationRepository;
+import com.sportmate.backend.registration.infrastructure.persistence.repository.ParticipantExpulsionRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
@@ -27,15 +28,18 @@ public class RegistrationCommandService {
     private final EventCapacityService capacity;
     private final RegistrationMapper mapper;
     private final Clock clock;
+    private final ParticipantExpulsionRepository expulsions;
 
     public RegistrationCommandService(EventAccessService access, EventLockService locks,
-            EventRegistrationRepository registrations, EventCapacityService capacity, RegistrationMapper mapper, Clock clock) {
+            EventRegistrationRepository registrations, EventCapacityService capacity, RegistrationMapper mapper, Clock clock,
+            ParticipantExpulsionRepository expulsions) {
         this.access = access;
         this.locks = locks;
         this.registrations = registrations;
         this.capacity = capacity;
         this.mapper = mapper;
         this.clock = clock;
+        this.expulsions = expulsions;
     }
 
     @Transactional
@@ -45,6 +49,9 @@ public class RegistrationCommandService {
         Instant now = clock.instant();
         locks.requireOpen(event, now);
         EventRegistrationEntity existing = registrations.findByEventIdAndUserId(eventId, actorId).orElse(null);
+        if (existing != null && expulsions.exists(existing.getId())) {
+            throw conflict(RegistrationConstant.EXPELLED);
+        }
         if (existing != null && capacity.occupies(existing)) {
             throw conflict(RegistrationConstant.DUPLICATE);
         }

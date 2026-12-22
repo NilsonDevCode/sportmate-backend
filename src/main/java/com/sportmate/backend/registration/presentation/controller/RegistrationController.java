@@ -2,9 +2,11 @@ package com.sportmate.backend.registration.presentation.controller;
 
 import com.sportmate.backend.event.application.constant.EventConstant;
 import com.sportmate.backend.event.presentation.constant.EventApiConstant;
+import com.sportmate.backend.registration.application.dto.ParticipantDetailsDto;
 import com.sportmate.backend.registration.application.dto.ParticipantDto;
 import com.sportmate.backend.registration.application.dto.RegistrationDto;
 import com.sportmate.backend.registration.application.dto.RegistrationPageDto;
+import com.sportmate.backend.registration.application.service.ParticipantExpulsionService;
 import com.sportmate.backend.registration.application.service.RegistrationCommandService;
 import com.sportmate.backend.registration.application.service.RegistrationQueryService;
 import com.sportmate.backend.registration.presentation.constant.RegistrationApiConstant;
@@ -26,10 +28,13 @@ public class RegistrationController {
 
     private final RegistrationCommandService commands;
     private final RegistrationQueryService queries;
+    private final ParticipantExpulsionService expulsions;
 
-    public RegistrationController(RegistrationCommandService commands, RegistrationQueryService queries) {
+    public RegistrationController(RegistrationCommandService commands, RegistrationQueryService queries,
+            ParticipantExpulsionService expulsions) {
         this.commands = commands;
         this.queries = queries;
+        this.expulsions = expulsions;
     }
 
     @PostMapping(RegistrationApiConstant.REGISTRATION_ENDPOINT)
@@ -57,6 +62,23 @@ public class RegistrationController {
             @RequestParam(name = EventApiConstant.PAGE_PARAM, defaultValue = EventConstant.DEFAULT_PAGE_TEXT) int page,
             @RequestParam(name = EventApiConstant.SIZE_PARAM, defaultValue = EventConstant.DEFAULT_SIZE_TEXT) int size) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(queries.participants(actor(principal), eventId, page, size));
+    }
+
+    @GetMapping(RegistrationApiConstant.ACTIVE_PARTICIPANTS_ENDPOINT)
+    public ResponseEntity<RegistrationPageDto<ParticipantDetailsDto>> activeParticipants(@AuthenticationPrincipal Jwt principal,
+            @PathVariable(EventApiConstant.EVENT_ID) UUID eventId,
+            @RequestParam(name = EventApiConstant.PAGE_PARAM, defaultValue = EventConstant.DEFAULT_PAGE_TEXT) int page,
+            @RequestParam(name = EventApiConstant.SIZE_PARAM, defaultValue = EventConstant.DEFAULT_SIZE_TEXT) int size) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(queries.activeParticipants(actor(principal), eventId, page, size));
+    }
+
+    @DeleteMapping(RegistrationApiConstant.EXPEL_PARTICIPANT_ENDPOINT)
+    public ResponseEntity<Void> expel(@AuthenticationPrincipal Jwt principal,
+            @PathVariable(EventApiConstant.EVENT_ID) UUID eventId,
+            @PathVariable(RegistrationApiConstant.REGISTRATION_ID) UUID registrationId) {
+        expulsions.expel(actor(principal), eventId, registrationId);
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
     @GetMapping(RegistrationApiConstant.OWN_LIST_ENDPOINT)

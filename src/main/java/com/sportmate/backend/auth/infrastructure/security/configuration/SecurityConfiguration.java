@@ -123,7 +123,8 @@ public class SecurityConfiguration {
                 .requestMatchers(HttpMethod.POST, UserApiConstant.DELETION_ENDPOINT)
                 .hasAuthority(CITIZEN_AUTHORITY)
                 .requestMatchers(HttpMethod.GET, EventApiConstant.BASE_PATH, EventApiConstant.OWN_ENDPOINT,
-                        EventApiConstant.DETAIL_ENDPOINT, RegistrationApiConstant.PARTICIPANTS_ENDPOINT)
+                        EventApiConstant.DETAIL_ENDPOINT, RegistrationApiConstant.PARTICIPANTS_ENDPOINT,
+                        RegistrationApiConstant.ACTIVE_PARTICIPANTS_ENDPOINT)
                 .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
                 .requestMatchers(HttpMethod.POST, EventApiConstant.BASE_PATH, EventApiConstant.CANCEL_ENDPOINT)
                 .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
@@ -131,14 +132,19 @@ public class SecurityConfiguration {
                 .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
                 .requestMatchers(HttpMethod.POST, RegistrationApiConstant.REGISTRATION_ENDPOINT, RegistrationApiConstant.RECONFIRM_ENDPOINT)
                 .hasAuthority(CITIZEN_AUTHORITY)
+                .requestMatchers(HttpMethod.DELETE, RegistrationApiConstant.EXPEL_PARTICIPANT_ENDPOINT)
+                .hasAnyAuthority(CITIZEN_AUTHORITY, MUNICIPAL_ADMIN_AUTHORITY)
                 .requestMatchers(HttpMethod.DELETE, RegistrationApiConstant.OWN_REGISTRATION_ENDPOINT)
                 .hasAuthority(CITIZEN_AUTHORITY)
                 .requestMatchers(HttpMethod.GET, RegistrationApiConstant.OWN_LIST_ENDPOINT)
                 .hasAuthority(CITIZEN_AUTHORITY)
-                .requestMatchers(HttpMethod.GET, NotificationApiConstant.BASE_PATH).hasAuthority(CITIZEN_AUTHORITY)
-                .requestMatchers(HttpMethod.PUT, NotificationApiConstant.READ_PATH, NotificationApiConstant.DEVICE_PATH)
+                .requestMatchers(HttpMethod.GET, NotificationApiConstant.BASE_PATH, NotificationApiConstant.UNREAD_COUNT_PATH)
                 .hasAuthority(CITIZEN_AUTHORITY)
-                .requestMatchers(HttpMethod.DELETE, NotificationApiConstant.DEVICE_PATH).hasAuthority(CITIZEN_AUTHORITY)
+                .requestMatchers(HttpMethod.PUT, NotificationApiConstant.READ_PATH, NotificationApiConstant.DEVICE_PATH,
+                        NotificationApiConstant.MARK_ALL_READ_PATH)
+                .hasAuthority(CITIZEN_AUTHORITY)
+                .requestMatchers(HttpMethod.DELETE, NotificationApiConstant.DEVICE_PATH, NotificationApiConstant.DETAIL_PATH,
+                        NotificationApiConstant.DELETE_READ_PATH).hasAuthority(CITIZEN_AUTHORITY)
                 .anyRequest().denyAll();
     }
 

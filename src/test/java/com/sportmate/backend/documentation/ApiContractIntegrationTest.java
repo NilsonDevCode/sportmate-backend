@@ -42,7 +42,7 @@ class ApiContractIntegrationTest {
     private static final String API_PREFIX = "/api/v1/";
     private static final String APPLICATION_PACKAGE = "com.sportmate.backend.";
     private static final String SEPARATOR = " ";
-    private static final int EXPECTED_OPERATIONS = 38;
+    private static final int EXPECTED_OPERATIONS = 44;
 
     private final ApplicationContext context;
 

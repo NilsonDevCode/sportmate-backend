@@ -5,8 +5,10 @@ import com.sportmate.backend.event.application.constant.EventConstant;
 import com.sportmate.backend.event.presentation.constant.EventApiConstant;
 import com.sportmate.backend.notification.application.dto.NotificationDeviceRequestDto;
 import com.sportmate.backend.notification.application.dto.NotificationPageDto;
+import com.sportmate.backend.notification.application.dto.NotificationUnreadCountDto;
 import com.sportmate.backend.notification.application.service.NotificationDeviceService;
 import com.sportmate.backend.notification.application.service.NotificationInboxService;
+import com.sportmate.backend.notification.domain.enumeration.NotificationFilterEnum;
 import com.sportmate.backend.notification.presentation.constant.NotificationApiConstant;
 import jakarta.validation.Valid;
 import java.util.UUID;
@@ -36,14 +38,39 @@ public class NotificationController {
     @GetMapping(NotificationApiConstant.BASE_PATH)
     public ResponseEntity<NotificationPageDto> list(@AuthenticationPrincipal Jwt principal,
             @RequestParam(name = EventApiConstant.PAGE_PARAM, defaultValue = EventConstant.DEFAULT_PAGE_TEXT) int page,
-            @RequestParam(name = EventApiConstant.SIZE_PARAM, defaultValue = EventConstant.DEFAULT_SIZE_TEXT) int size) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(inbox.list(actor(principal), page, size));
+            @RequestParam(name = EventApiConstant.SIZE_PARAM, defaultValue = EventConstant.DEFAULT_SIZE_TEXT) int size,
+            @RequestParam(name = NotificationApiConstant.FILTER_PARAM, required = false) NotificationFilterEnum filter) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(inbox.list(actor(principal), page, size, filter));
     }
 
     @PutMapping(NotificationApiConstant.READ_PATH)
     public ResponseEntity<Void> markRead(@AuthenticationPrincipal Jwt principal,
             @PathVariable(NotificationApiConstant.NOTIFICATION_ID) UUID notificationId) {
         inbox.markRead(actor(principal), notificationId);
+        return noContent();
+    }
+
+    @GetMapping(NotificationApiConstant.UNREAD_COUNT_PATH)
+    public ResponseEntity<NotificationUnreadCountDto> unreadCount(@AuthenticationPrincipal Jwt principal) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(inbox.unreadCount(actor(principal)));
+    }
+
+    @PutMapping(NotificationApiConstant.MARK_ALL_READ_PATH)
+    public ResponseEntity<Void> markAllRead(@AuthenticationPrincipal Jwt principal) {
+        inbox.markAllRead(actor(principal));
+        return noContent();
+    }
+
+    @DeleteMapping(NotificationApiConstant.DETAIL_PATH)
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal Jwt principal,
+            @PathVariable(NotificationApiConstant.NOTIFICATION_ID) UUID notificationId) {
+        inbox.delete(actor(principal), notificationId);
+        return noContent();
+    }
+
+    @DeleteMapping(NotificationApiConstant.DELETE_READ_PATH)
+    public ResponseEntity<Void> deleteRead(@AuthenticationPrincipal Jwt principal) {
+        inbox.deleteRead(actor(principal));
         return noContent();
     }
 

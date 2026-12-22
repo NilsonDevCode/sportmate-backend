@@ -10,16 +10,22 @@ import com.sportmate.backend.event.application.service.EventQueryService;
 import com.sportmate.backend.event.domain.enumeration.EventOrganizerTypeEnum;
 import com.sportmate.backend.event.domain.enumeration.EventStatusEnum;
 import com.sportmate.backend.notification.application.dto.NotificationDto;
+import com.sportmate.backend.notification.application.dto.NotificationPageDto;
 import com.sportmate.backend.notification.application.service.NotificationInboxService;
 import com.sportmate.backend.notification.application.service.PushDeliveryService;
+import com.sportmate.backend.notification.domain.enumeration.NotificationFilterEnum;
 import com.sportmate.backend.notification.domain.enumeration.NotificationTypeEnum;
 import com.sportmate.backend.notification.domain.model.PushClaim;
 import com.sportmate.backend.notification.infrastructure.persistence.repository.PushRepository;
+import com.sportmate.backend.notification.presentation.constant.NotificationApiConstant;
+import com.sportmate.backend.registration.application.dto.ParticipantDetailsDto;
 import com.sportmate.backend.registration.application.dto.RegistrationDto;
+import com.sportmate.backend.registration.application.service.ParticipantExpulsionService;
 import com.sportmate.backend.registration.application.service.RegistrationCommandService;
 import com.sportmate.backend.registration.application.service.RegistrationQueryService;
 import com.sportmate.backend.registration.domain.enumeration.RegistrationStatusEnum;
 import com.sportmate.backend.registration.infrastructure.persistence.repository.ReconfirmationExpiryRepository;
+import com.sportmate.backend.registration.presentation.constant.RegistrationApiConstant;
 import com.sportmate.backend.sport.domain.enumeration.SportCategoryEnum;
 import com.sportmate.backend.townhall.application.dto.MunicipalStaffRequestDto;
 import com.sportmate.backend.townhall.application.dto.TownHallDto;
@@ -133,6 +139,17 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
     private static final long ONE_RESULT = 1L;
     private static final long NO_RESULTS = 0L;
 
+    private static final String AUDIT_COUNT = "SELECT count(*) FROM participant_expulsions WHERE registration_id = ?";
+    private static final String AUDIT_ACTOR = "SELECT actor_user_id FROM participant_expulsions WHERE registration_id = ?";
+    private static final String AUDIT_PREVIOUS_STATUS = "SELECT previous_status FROM participant_expulsions WHERE registration_id = ?";
+    private static final String UNREAD_COUNT_JSON = "$.unreadCount";
+    private static final String FIRST_TYPE_JSON = "$.content[0].type";
+    private static final String ITEMS_JSON = "$.items[0]";
+    private static final String MUNICIPALITY_JSON = ITEMS_JSON + ".municipalityName";
+    private static final String EMAIL_JSON = ITEMS_JSON + ".email";
+    private static final String INVALID_FILTER = "INVALID";
+
+    private final ParticipantExpulsionService expulsions;
     private final NotificationInboxService inbox;
     private final PushRepository push;
     private final ReconfirmationExpiryRepository expiry;
@@ -152,7 +169,8 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
             EventCommandService events, EventQueryService queries, RegistrationCommandService registrations,
             RegistrationQueryService registrationQueries, UserRepository users, TownHallRegistrationService halls,
             MunicipalStaffAdministrationService staff, TransactionTemplate transactions, PasswordEncoder passwords, Clock clock,
-            NotificationInboxService inbox, PushRepository push, ReconfirmationExpiryRepository expiry) {
+            NotificationInboxService inbox, PushRepository push, ReconfirmationExpiryRepository expiry,
+            ParticipantExpulsionService expulsions) {
         super(context, jdbcTemplate);
         this.events = events;
         this.queries = queries;
@@ -165,6 +183,7 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
         this.passwords = passwords;
         this.clock = clock;
         this.inbox = inbox;
+        this.expulsions = expulsions;
         this.push = push;
         this.expiry = expiry;
     }
@@ -791,6 +810,227 @@ class EventRegistrationIntegrationTest extends AuthIntegrationSupport {
         assertEquals(ONE, push.activeDevices(participantId, clock.instant()).size());
         logout(participant.refreshToken()).andExpect(status().isNoContent());
         assertTrue(push.activeDevices(participantId, clock.instant()).isEmpty());
+    }
+
+    @Test
+    void filtersReadAndUnreadAndCountsAllPendingAcrossPages() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, THREE);
+        registrations.register(participant, event.id());
+        EventDto changed = reschedule(owner, event);
+        UUID firstId = notification(participant).id();
+        inbox.markRead(participant, firstId);
+        reschedule(owner, changed);
+        assertEquals(ONE_RESULT, inbox.list(participant, PAGE, ONE, NotificationFilterEnum.READ).totalElements());
+        assertEquals(ONE_RESULT, inbox.list(participant, PAGE, ONE, NotificationFilterEnum.UNREAD).totalElements());
+        assertEquals(ONE_RESULT, inbox.list(participant, PAGE, ONE, NotificationFilterEnum.READ).unreadCount());
+        assertEquals(TWO, inbox.list(participant, PAGE, ONE, NotificationFilterEnum.ALL).totalElements());
+        assertEquals(ONE_RESULT, inbox.unreadCount(participant).unreadCount());
+        NotificationPageDto emptyPage = inbox.list(participant, TEN, ONE, NotificationFilterEnum.UNREAD);
+        assertTrue(emptyPage.content().isEmpty());
+        assertEquals(ONE_RESULT, emptyPage.totalElements());
+        assertEquals(ONE_RESULT, emptyPage.unreadCount());
+    }
+
+    @Test
+    void deleteReadPreservesUnreadAndReconfirmationAndMarkAllIsIdempotent() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, THREE);
+        registrations.register(participant, event.id());
+        EventDto changed = reschedule(owner, event);
+        inbox.markRead(participant, notification(participant).id());
+        EventDto latest = reschedule(owner, changed);
+        UUID pendingId = notification(participant).id();
+        inbox.deleteRead(participant);
+        assertEquals(ONE_RESULT, inbox.list(participant, PAGE, SIZE).totalElements());
+        assertEquals(pendingId, notification(participant).id());
+        expect(HttpStatus.NOT_FOUND, () -> inbox.delete(owner, pendingId));
+        inbox.markAllRead(participant);
+        Instant readAt = notification(participant).readAt();
+        inbox.markAllRead(participant);
+        assertEquals(readAt, notification(participant).readAt());
+        assertEquals(NO_RESULTS, inbox.unreadCount(participant).unreadCount());
+        inbox.delete(participant, pendingId);
+        expect(HttpStatus.NOT_FOUND, () -> inbox.delete(participant, pendingId));
+        assertEquals(NO_RESULTS, inbox.list(participant, PAGE, SIZE).totalElements());
+        assertEquals(RegistrationStatusEnum.PENDING_RECONFIRMATION, registration(participant).status());
+        assertEquals(RegistrationStatusEnum.CONFIRMED, registrations.reconfirm(participant, event.id(), latest.revision()).status());
+    }
+
+    @Test
+    void expulsionReleasesPlaceRejectsReentryAndPersistsAuditEvenAfterNotificationDeletion() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, TWO);
+        RegistrationDto joined = registrations.register(participant, event.id());
+        expulsions.expel(owner, event.id(), joined.id());
+        expulsions.expel(owner, event.id(), joined.id());
+        assertEquals(RegistrationStatusEnum.CANCELLED, registration(participant).status());
+        assertEquals(ONE, queries.detail(owner, event.id()).availablePlaces());
+        assertEquals(ONE_RESULT, registrationQueries.activeParticipants(owner, event.id(), PAGE, SIZE).totalElements());
+        assertEquals(ONE_RESULT, auditCount(joined.id()));
+        assertEquals(owner, jdbcTemplate.queryForObject(AUDIT_ACTOR, UUID.class, joined.id()));
+        assertEquals(RegistrationStatusEnum.CONFIRMED.name(), jdbcTemplate.queryForObject(AUDIT_PREVIOUS_STATUS, String.class, joined.id()));
+        NotificationDto removed = notification(participant);
+        assertEquals(NotificationTypeEnum.PARTICIPANT_EXPELLED, removed.type());
+        assertEquals(ONE_RESULT, inbox.unreadCount(participant).unreadCount());
+        inbox.delete(participant, removed.id());
+        expect(HttpStatus.CONFLICT, () -> registrations.register(participant, event.id()));
+        assertEquals(ONE_RESULT, auditCount(joined.id()));
+        assertTrue(users.existsById(participant));
+        registrations.register(citizen(), event.id());
+        assertEquals(TWO, queries.detail(owner, event.id()).occupiedPlaces());
+    }
+
+    @Test
+    void pendingParticipantCanBeExpelledAndCannotReconfirm() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, TWO);
+        RegistrationDto joined = registrations.register(participant, event.id());
+        EventDto changed = reschedule(owner, event);
+        expulsions.expel(owner, event.id(), joined.id());
+        assertEquals(RegistrationStatusEnum.CANCELLED, registration(participant).status());
+        assertNull(registration(participant).reconfirmationRevision());
+        expect(HttpStatus.CONFLICT, () -> registrations.reconfirm(participant, event.id(), changed.revision()));
+        assertEquals(RegistrationStatusEnum.PENDING_RECONFIRMATION.name(),
+                jdbcTemplate.queryForObject(AUDIT_PREVIOUS_STATUS, String.class, joined.id()));
+        assertEquals(TWO, inbox.unreadCount(participant).unreadCount());
+        assertEquals(ONE, queries.detail(owner, event.id()).availablePlaces());
+    }
+
+    @Test
+    void participantDetailsArePrivateAndSelfAndCrossEventExpulsionAreRejected() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, THREE);
+        RegistrationDto joined = registrations.register(participant, event.id());
+        ParticipantDetailsDto detail = registrationQueries.activeParticipants(owner, event.id(), PAGE, SIZE).items().stream()
+                .filter(item -> item.registrationId().equals(joined.id())).findFirst().orElseThrow();
+        assertEquals(AuthFixtureConstant.FIRST_NAME, detail.firstName());
+        assertNotNull(detail.municipalityName());
+        assertNotNull(detail.localityName());
+        assertTrue(detail.canExpel());
+        UUID ownId = registration(owner).id();
+        assertTrue(registrationQueries.activeParticipants(owner, event.id(), PAGE, SIZE).items().stream()
+                .anyMatch(item -> item.registrationId().equals(ownId) && !item.canExpel()));
+        expect(HttpStatus.FORBIDDEN, () -> registrationQueries.activeParticipants(participant, event.id(), PAGE, SIZE));
+        expect(HttpStatus.FORBIDDEN, () -> expulsions.expel(participant, event.id(), joined.id()));
+        expect(HttpStatus.CONFLICT, () -> expulsions.expel(owner, event.id(), ownId));
+        EventDto other = create(owner, THREE);
+        expect(HttpStatus.NOT_FOUND, () -> expulsions.expel(owner, other.id(), joined.id()));
+        assertEquals(NO_RESULTS, auditCount(joined.id()));
+    }
+
+    @Test
+    void municipalExpulsionRespectsLocalityAndHall() {
+        TownHallDto hall = halls.register(ELCHE);
+        TownHallDto other = halls.register(ALICANTE);
+        UUID general = municipal(hall, MunicipalManagementScopeEnum.MUNICIPALITY, null);
+        UUID local = municipal(hall, MunicipalManagementScopeEnum.LOCALITY, ALTET);
+        UUID stranger = municipal(other, MunicipalManagementScopeEnum.MUNICIPALITY, null);
+        EventDto event = events.create(general, request(ELCHE, CARRUS, TWO, future()));
+        UUID participant = citizen();
+        RegistrationDto joined = registrations.register(participant, event.id());
+        expect(HttpStatus.FORBIDDEN, () -> registrationQueries.activeParticipants(local, event.id(), PAGE, SIZE));
+        expect(HttpStatus.FORBIDDEN, () -> expulsions.expel(local, event.id(), joined.id()));
+        expect(HttpStatus.FORBIDDEN, () -> expulsions.expel(stranger, event.id(), joined.id()));
+        expect(HttpStatus.FORBIDDEN, () -> inbox.markAllRead(general));
+        assertEquals(ONE_RESULT, registrationQueries.activeParticipants(general, event.id(), PAGE, SIZE).totalElements());
+        expulsions.expel(general, event.id(), joined.id());
+        assertEquals(TWO, queries.detail(general, event.id()).availablePlaces());
+        EventDto localEvent = create(local, TWO);
+        RegistrationDto localJoined = registrations.register(participant, localEvent.id());
+        expulsions.expel(local, localEvent.id(), localJoined.id());
+        assertEquals(ONE_RESULT, auditCount(localJoined.id()));
+    }
+
+    @Test
+    void expulsionAndNotificationAndAuditRollbackTogether() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, TWO);
+        RegistrationDto joined = registrations.register(participant, event.id());
+        assertThrows(IllegalStateException.class, () -> transactions.executeWithoutResult(transaction -> {
+            expulsions.expel(owner, event.id(), joined.id());
+            throw new IllegalStateException(ROLLBACK_MESSAGE);
+        }));
+        assertEquals(RegistrationStatusEnum.CONFIRMED, registration(participant).status());
+        assertEquals(NO_RESULTS, auditCount(joined.id()));
+        assertEquals(NO_RESULTS, inbox.unreadCount(participant).unreadCount());
+        assertEquals(TWO, queries.detail(owner, event.id()).occupiedPlaces());
+    }
+
+    @Test
+    void concurrentExpulsionsProduceOneAuditAndNotification() throws Exception {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, TWO);
+        RegistrationDto joined = registrations.register(participant, event.id());
+        concurrent(List.of(() -> outcome(() -> expulsions.expel(owner, event.id(), joined.id())),
+                () -> outcome(() -> expulsions.expel(owner, event.id(), joined.id()))));
+        assertEquals(ONE_RESULT, auditCount(joined.id()));
+        assertEquals(ONE_RESULT, inbox.unreadCount(participant).unreadCount());
+        assertEquals(ONE, queries.detail(owner, event.id()).availablePlaces());
+    }
+
+    @Test
+    void newNotificationAndParticipantRoutesUseRealJwtAndPreserveLegacyResponse() throws Exception {
+        Session owner = register(EMAIL_PATTERN.formatted(UUID.randomUUID()));
+        Session participant = register(EMAIL_PATTERN.formatted(UUID.randomUUID()));
+        UUID ownerId = userId(owner);
+        UUID participantId = userId(participant);
+        EventDto event = create(ownerId, TWO);
+        RegistrationDto joined = registrations.register(participantId, event.id());
+        mockMvc.perform(get(RegistrationApiConstant.ACTIVE_PARTICIPANTS_ENDPOINT, event.id()))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get(RegistrationApiConstant.ACTIVE_PARTICIPANTS_ENDPOINT, event.id())
+                .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath(MUNICIPALITY_JSON).isString())
+                .andExpect(jsonPath(EMAIL_JSON).doesNotExist());
+        mockMvc.perform(delete(RegistrationApiConstant.EXPEL_PARTICIPANT_ENDPOINT, event.id(), joined.id())
+                .header(HttpHeaders.AUTHORIZATION, bearer(participant))).andExpect(status().isForbidden());
+        mockMvc.perform(delete(RegistrationApiConstant.EXPEL_PARTICIPANT_ENDPOINT, event.id(), joined.id())
+                .header(HttpHeaders.AUTHORIZATION, bearer(owner))).andExpect(status().isNoContent());
+        mockMvc.perform(get(NOTIFICATIONS_PATH).header(HttpHeaders.AUTHORIZATION, bearer(participant)))
+                .andExpect(status().isOk()).andExpect(jsonPath(TOTAL_ELEMENTS_JSON).value(ZERO));
+        mockMvc.perform(get(NOTIFICATIONS_PATH).param(NotificationApiConstant.FILTER_PARAM, NotificationFilterEnum.ALL.name())
+                .header(HttpHeaders.AUTHORIZATION, bearer(participant)))
+                .andExpect(status().isOk()).andExpect(jsonPath(FIRST_TYPE_JSON).value(NotificationTypeEnum.PARTICIPANT_EXPELLED.name()));
+        mockMvc.perform(get(NOTIFICATIONS_PATH).param(NotificationApiConstant.FILTER_PARAM, INVALID_FILTER)
+                .header(HttpHeaders.AUTHORIZATION, bearer(participant))).andExpect(status().isBadRequest());
+        mockMvc.perform(get(NotificationApiConstant.UNREAD_COUNT_PATH).header(HttpHeaders.AUTHORIZATION, bearer(participant)))
+                .andExpect(status().isOk()).andExpect(jsonPath(UNREAD_COUNT_JSON).value(ONE));
+        UUID notificationId = notification(participantId).id();
+        mockMvc.perform(delete(NotificationApiConstant.DETAIL_PATH, notificationId)
+                .header(HttpHeaders.AUTHORIZATION, bearer(owner))).andExpect(status().isNotFound());
+        mockMvc.perform(put(NotificationApiConstant.MARK_ALL_READ_PATH)
+                .header(HttpHeaders.AUTHORIZATION, bearer(participant))).andExpect(status().isNoContent());
+        mockMvc.perform(delete(NotificationApiConstant.DELETE_READ_PATH)
+                .header(HttpHeaders.AUTHORIZATION, bearer(participant))).andExpect(status().isNoContent());
+        assertEquals(NO_RESULTS, inbox.unreadCount(participantId).unreadCount());
+        assertEquals(NO_RESULTS, inbox.list(participantId, PAGE, SIZE).totalElements());
+    }
+
+    @Test
+    void deletingClaimedNotificationCannotRecreateOutboxEntry() {
+        UUID owner = citizen();
+        UUID participant = citizen();
+        EventDto event = create(owner, TWO);
+        registrations.register(participant, event.id());
+        reschedule(owner, event);
+        PushClaim claim = push.claim(clock.instant()).orElseThrow();
+        inbox.delete(participant, claim.notificationId());
+        push.retry(claim, clock.instant());
+        push.complete(claim, clock.instant());
+        assertTrue(push.claim(clock.instant().plusSeconds(RETRY_EXPIRY_SECONDS)).isEmpty());
+        assertEquals(NO_RESULTS, inbox.list(participant, PAGE, SIZE).totalElements());
+    }
+
+    private long auditCount(UUID registrationId) {
+        return jdbcTemplate.queryForObject(AUDIT_COUNT, Long.class, registrationId);
     }
 
     private EventDto reschedule(UUID owner, EventDto event) {

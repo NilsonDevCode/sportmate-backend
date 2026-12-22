@@ -12,6 +12,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface EventRegistrationRepository extends JpaRepository<EventRegistrationEntity, UUID> {
 
+    Optional<EventRegistrationEntity> findByIdAndEventId(UUID id, UUID eventId);
+
     Optional<EventRegistrationEntity> findByEventIdAndUserId(UUID eventId, UUID userId);
 
     long countByEventIdAndStatusIn(UUID eventId, Collection<RegistrationStatusEnum> statuses);

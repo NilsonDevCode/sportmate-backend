@@ -23,6 +23,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Reuses real security filters and isolates account data in the test database. */
 abstract class AuthIntegrationSupport {
 
+    private static final String DELETE_EXPULSIONS = "DELETE FROM participant_expulsions";
+
     protected final JdbcTemplate jdbcTemplate;
     private final WebApplicationContext context;
     protected MockMvc mockMvc;
@@ -37,6 +39,7 @@ abstract class AuthIntegrationSupport {
         assertEquals(AuthFixtureConstant.TEST_DATABASE_NAME, jdbcTemplate.queryForObject(
                 AuthFixtureConstant.DATABASE_NAME_SQL, String.class));
         jdbcTemplate.update(AuthFixtureConstant.DELETE_ATTEMPTS_SQL);
+        jdbcTemplate.update(DELETE_EXPULSIONS);
         jdbcTemplate.update(AuthFixtureConstant.DELETE_EVENTS_SQL);
         jdbcTemplate.update(AuthFixtureConstant.DELETE_USERS_SQL);
         jdbcTemplate.update(AuthFixtureConstant.DELETE_TOWN_HALLS_SQL);

@@ -16,6 +16,7 @@ public final class NotificationConstant {
     public static final String FCM_APP = "sportmate-push";
     public static final String SYNC_KEY = "sync";
     public static final String SYNC_VALUE = "notifications";
+    public static final String PARTICIPANT_EXPELLED_REASON = "The organizer removed your registration from this event";
     public static final String NOT_FOUND = "Notification not found";
     public static final String APP_DESTROY_METHOD = "delete";
     public static final String DEVICE_REDACTED = "NotificationDevice[redacted]";

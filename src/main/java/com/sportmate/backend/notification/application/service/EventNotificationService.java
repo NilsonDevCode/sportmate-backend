@@ -1,6 +1,7 @@
 package com.sportmate.backend.notification.application.service;
 
 import com.sportmate.backend.event.infrastructure.persistence.entity.EventEntity;
+import com.sportmate.backend.notification.application.constant.NotificationConstant;
 import com.sportmate.backend.notification.application.dto.NotificationDto;
 import com.sportmate.backend.notification.domain.enumeration.NotificationTypeEnum;
 import com.sportmate.backend.notification.infrastructure.persistence.repository.NotificationRepository;
@@ -42,6 +43,11 @@ public class EventNotificationService {
             }
             registration.cancel(now);
         }
+    }
+
+    public void participantExpelled(EventEntity event, EventRegistrationEntity registration, Instant now) {
+        notify(event, registration, NotificationTypeEnum.PARTICIPANT_EXPELLED, event.getStartsAt(),
+                NotificationConstant.PARTICIPANT_EXPELLED_REASON, now);
     }
 
     private boolean isOtherParticipant(EventEntity event, EventRegistrationEntity registration) {
