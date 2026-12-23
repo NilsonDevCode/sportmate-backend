@@ -967,7 +967,7 @@ Potential future improvements focus on operational maturity rather than incomple
 
 | Repository | Description |
 |---|---|
-| SportMate Backend | Central Java backend and private operator CLI |
+| [SportMate Backend](https://github.com/NilsonDevCode/sportmate-backend#readme) | Central Java backend and private operator CLI |
 | [SportMate](https://github.com/NilsonDevCode/SportMate#readme) | Native Android citizen application |
 | [SportMate Desktop](https://github.com/NilsonDevCode/SportMate-Desktop#readme) | Municipal desktop administration application |
 
@@ -1930,7 +1930,7 @@ Las posibles evoluciones se centran en aumentar la madurez operativa del product
 
 | Repositorio | Descripción |
 |---|---|
-| SportMate Backend | Backend centralizado Java y consola privada |
+| [SportMate Backend](https://github.com/NilsonDevCode/sportmate-backend#readme) | Backend centralizado Java y consola privada |
 | [SportMate](https://github.com/NilsonDevCode/SportMate#readme) | Aplicación Android nativa para ciudadanos |
 | [SportMate Desktop](https://github.com/NilsonDevCode/SportMate-Desktop#readme) | Aplicación de escritorio para administración municipal |
 
