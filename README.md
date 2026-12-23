@@ -30,7 +30,8 @@
 
 ## English
 
-### Table of Contents
+<details>
+<summary><strong>Table of Contents</strong></summary>
 
 - [Overview](#overview)
 - [SportMate Ecosystem](#sportmate-ecosystem)
@@ -72,7 +73,8 @@
 - [Project Scope and Status](#project-scope-and-status)
 - [Related Projects](#related-projects)
 
----
+</details>
+
 
 ### Overview
 
@@ -973,7 +975,8 @@ Potential future improvements focus on operational maturity rather than incomple
 
 ## Español
 
-### Índice de Contenidos
+<details>
+<summary><strong>Índice de Contenidos</strong></summary>
 
 - [Presentación](#presentación)
 - [Ecosistema SportMate](#ecosistema-sportmate)
@@ -1015,7 +1018,7 @@ Potential future improvements focus on operational maturity rather than incomple
 - [Alcance y Estado del Proyecto](#alcance-y-estado-del-proyecto)
 - [Proyectos Relacionados](#proyectos-relacionados)
 
----
+</details>
 
 ### Presentación
 
