@@ -17,9 +17,9 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 ![Google Cloud](https://img.shields.io/badge/Google_Cloud-Run-4285F4?logo=googlecloud&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-302%20Passed-brightgreen)
-![REST API](https://img.shields.io/badge/REST_API-48%20Operations-blue)
-![Flyway](https://img.shields.io/badge/Flyway-20%20Migrations-CC0200?logo=flyway&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-brightgreen)
+![REST API](https://img.shields.io/badge/REST_API-blue)
+![Flyway](https://img.shields.io/badge/Flyway-CC0200?logo=flyway&logoColor=white)
 ![Architecture](https://img.shields.io/badge/Architecture-Modular%20Monolith-334155)
 ![Multi-Tenancy](https://img.shields.io/badge/Architecture-Multi--Tenant-purple)
 ![Security](https://img.shields.io/badge/Security-JWT%20%7C%20MFA%20%7C%20RBAC-darkgreen)
@@ -29,6 +29,50 @@
 ---
 
 ## English
+
+### Table of Contents
+
+- [Overview](#overview)
+- [SportMate Ecosystem](#sportmate-ecosystem)
+- [Technical Metrics](#technical-metrics)
+- [Platform Architecture](#platform-architecture)
+- [Multi-Tenant Architecture](#multi-tenant-architecture)
+- [Technology Stack](#technology-stack)
+- [Functional Features](#functional-features)
+  - [Citizen Accounts](#citizen-accounts)
+  - [Municipal Administration](#municipal-administration)
+  - [Sports Events](#sports-events)
+  - [Registrations and Participants](#registrations-and-participants)
+  - [Notifications](#notifications)
+  - [Platform Administration](#platform-administration)
+- [Modular Backend Architecture](#modular-backend-architecture)
+  - [Business Modules](#business-modules)
+- [Event Lifecycle](#event-lifecycle)
+- [Concurrency and Transactional Integrity](#concurrency-and-transactional-integrity)
+- [Authentication and Session Management](#authentication-and-session-management)
+- [Security](#security)
+- [Production Infrastructure](#production-infrastructure)
+  - [Infrastructure Configuration](#infrastructure-configuration)
+- [Local Setup](#local-setup)
+  - [Requirements](#requirements)
+  - [Environment Configuration](#environment-configuration)
+  - [Start PostgreSQL](#start-postgresql)
+  - [Build and Execute Tests](#build-and-execute-tests)
+  - [Start the Backend](#start-the-backend)
+- [Private Operator Console](#private-operator-console)
+  - [Operator Responsibilities](#operator-responsibilities)
+- [Testing and Software Quality](#testing-and-software-quality)
+  - [Automated Test Coverage](#automated-test-coverage)
+  - [Production Validation](#production-validation)
+- [End-to-End Integration](#end-to-end-integration)
+- [Documentation](#documentation)
+- [Swagger UI](#swagger-ui)
+- [Development Standards](#development-standards)
+  - [Development Workflow](#development-workflow)
+- [Project Scope and Status](#project-scope-and-status)
+- [Related Projects](#related-projects)
+
+---
 
 ### Overview
 
@@ -922,12 +966,56 @@ Potential future improvements focus on operational maturity rather than incomple
 | Repository | Description |
 |---|---|
 | SportMate Backend | Central Java backend and private operator CLI |
-| SportMate Android | Native Android citizen application |
-| [SportMate Desktop](https://github.com/NilsonDevCode/SportMate-Desktop) | Municipal desktop administration application |
+| [SportMate](https://github.com/NilsonDevCode/SportMate#readme) | Native Android citizen application |
+| [SportMate Desktop](https://github.com/NilsonDevCode/SportMate-Desktop#readme) | Municipal desktop administration application |
 
 ---
 
 ## Español
+
+### Índice de Contenidos
+
+- [Presentación](#presentación)
+- [Ecosistema SportMate](#ecosistema-sportmate)
+- [Indicadores Técnicos](#indicadores-técnicos)
+- [Arquitectura de la Plataforma](#arquitectura-de-la-plataforma)
+- [Arquitectura Multitenant](#arquitectura-multitenant)
+- [Tecnologías](#tecnologías)
+- [Funcionalidades](#funcionalidades)
+  - [Ciudadanos](#ciudadanos)
+  - [Administración Municipal](#administración-municipal)
+  - [Eventos Deportivos](#eventos-deportivos)
+  - [Inscripciones y Participantes](#inscripciones-y-participantes)
+  - [Notificaciones](#notificaciones)
+  - [Administración Global](#administración-global)
+- [Arquitectura Modular del Backend](#arquitectura-modular-del-backend)
+  - [Módulos de Negocio](#módulos-de-negocio)
+- [Ciclo de Vida de los Eventos](#ciclo-de-vida-de-los-eventos)
+- [Concurrencia e Integridad Transaccional](#concurrencia-e-integridad-transaccional)
+- [Autenticación y Gestión de Sesiones](#autenticación-y-gestión-de-sesiones)
+- [Seguridad](#seguridad)
+- [Infraestructura de Producción](#infraestructura-de-producción)
+  - [Configuración de Infraestructura](#configuración-de-infraestructura)
+- [Ejecución Local](#ejecución-local)
+  - [Requisitos](#requisitos)
+  - [Configuración del Entorno](#configuración-del-entorno)
+  - [Iniciar PostgreSQL](#iniciar-postgresql)
+  - [Compilar y Ejecutar las Pruebas](#compilar-y-ejecutar-las-pruebas)
+  - [Iniciar el Backend](#iniciar-el-backend)
+- [Consola Privada de Administración](#consola-privada-de-administración)
+  - [Responsabilidades del Operador](#responsabilidades-del-operador)
+- [Pruebas y Calidad del Software](#pruebas-y-calidad-del-software)
+  - [Áreas Cubiertas por las Pruebas](#áreas-cubiertas-por-las-pruebas)
+  - [Validación en Producción](#validación-en-producción)
+- [Integración End-to-End](#integración-end-to-end)
+- [Documentación](#documentación)
+- [Swagger UI](#swagger-ui-1)
+- [Estándares de Desarrollo](#estándares-de-desarrollo)
+  - [Flujo de Desarrollo](#flujo-de-desarrollo)
+- [Alcance y Estado del Proyecto](#alcance-y-estado-del-proyecto)
+- [Proyectos Relacionados](#proyectos-relacionados)
+
+---
 
 ### Presentación
 
@@ -1840,8 +1928,8 @@ Las posibles evoluciones se centran en aumentar la madurez operativa del product
 | Repositorio | Descripción |
 |---|---|
 | SportMate Backend | Backend centralizado Java y consola privada |
-| SportMate Android | Aplicación Android nativa para ciudadanos |
-| [SportMate Desktop](https://github.com/NilsonDevCode/SportMate-Desktop) | Aplicación de escritorio para administración municipal |
+| [SportMate](https://github.com/NilsonDevCode/SportMate#readme) | Aplicación Android nativa para ciudadanos |
+| [SportMate Desktop](https://github.com/NilsonDevCode/SportMate-Desktop#readme) | Aplicación de escritorio para administración municipal |
 
 ---
 
